@@ -1,0 +1,298 @@
+/**
+ * public/assets/js/dashboard.js
+ * Dashboard-specific JavaScript
+ * - Load empty titles
+ * - Handle "Buat Artikel" from empty
+ * - Handle "Hapus" from empty_title
+ * - Load stats (users & articles)
+ */
+
+$(document).ready(function () {
+	const API_ARTICLES_URL = document.documentElement.dataset.apiarticlesUrl;
+	const API_TOKEN = document.documentElement.dataset.apiToken;
+	const API_URL = document.documentElement.dataset.apiUrl;
+
+	// === 1. LOAD EMPTY TITLES ===
+	// === FUNGSI: LOAD EMPTY TITLES (DIPAKAI ULANG) ===
+	function loadEmptyTitles() {
+		$.get(`${API_ARTICLES_URL}articles.php?token=${API_TOKEN}&action=getEmptyTitles`, data => {
+			const $list = $('#emptyTitlesList').empty();
+			if (!data || data.length === 0) {
+				$list.html('<p class="text-success">Semua judul ditemukan!</p>');
+				// Update heading when all titles are found
+				$('#emptyTitlesHeading').text('Judul Wiki Tidak Ditemukan');
+				return;
+			}
+
+			// Update heading with count
+			const count = data.length;
+			$('#emptyTitlesHeading').text(`Judul Wiki Tidak Ditemukan (${count} judul)`);
+
+			const $row = $('<div class="row g-3"></div>');
+			data.forEach(item => {
+				const title = escapeHtml(item.title);
+
+				const buttons = `
+					<button class="btn btn-sm btn-outline-info check-on-list me-1" data-title="${title}">
+						<i class="bi bi-search"></i> @List
+					</button>
+					<button class="btn btn-sm btn-outline-info check-related me-1" data-title="${title}">
+						<i class="bi bi-search"></i> @Modal
+					</button>
+					<button class="btn btn-sm btn-outline-primary create-from-empty me-1" data-title="${title}">
+						<i class="bi bi-plus"></i> Buat
+					</button>
+				`;
+
+				let deleteBtn = '';
+				if (item.exists_in_articles == 1) {
+					deleteBtn = `
+						<button class="btn btn-sm btn-outline-danger delete-empty-title" data-title="${title}">
+							<i class="bi bi-trash"></i> X
+						</button>
+					`;
+				}
+
+				const card = $(`
+					<div class="col-12 col-md-6">
+						<div class="card h-100 shadow-sm">
+							<div class="card-body d-flex flex-column justify-content-center gap-2">
+								<strong class="title-multiline">${title}</strong>
+								<div class="text-end">
+									${buttons}
+									${deleteBtn}
+								</div>
+							</div>
+						</div>
+					</div>
+				`);
+				$row.append(card);
+			});
+
+			$list.append($row);
+		}).fail(() => $('#emptyTitlesList').html('<p class="text-danger">Gagal memuat</p>'));
+	}
+
+	// === 2. KLIK "Buat Artikel" DARI EMPTY ===
+	$(document).on('click', '.create-from-empty', function () {
+		const title = $(this).data('title');
+		$('#createForm')[0].reset();
+		$('#addTitle').val(title);
+		$('#createModal').modal('show');
+		setTimeout(() => $('#addContent').focus(), 300);
+	});
+
+	// === 3. KLIK "Hapus" DARI empty_title ===
+	$(document).on('click', '.delete-empty-title', function () {
+		const title = $(this).data('title');
+		const $card = $(this).closest('.col-12'); // ← GANTI: dari li ke .col-12
+		if (!confirm(`Hapus "${title}" dari daftar tidak ditemukan?`)) return;
+
+		$.get(`${API_ARTICLES_URL}articles.php?token=${API_TOKEN}&action=deleteEmptyTitle&title=${encodeURIComponent(title)}`)
+			.done(res => {
+				if (res.success) {
+					$card.fadeOut(300, function () { 
+						$(this).remove(); 
+						// CEK: JIKA TIDAK ADA CARD LAGI → TAMPILKAN "Semua judul ditemukan!"
+						const remainingCards = $('#emptyTitlesList .row > div').length;
+						if (remainingCards === 0) {
+							$('#emptyTitlesList').html('<p class="text-success">Semua judul ditemukan!</p>');
+							$('#emptyTitlesHeading').text('Judul Wiki Tidak Ditemukan');
+						} else {
+							// Update heading with new count
+							$('#emptyTitlesHeading').text(`Judul Wiki Tidak Ditemukan (${remainingCards} judul)`);
+						}
+					});
+					showToast(`"${title}" dihapus dari daftar`, 'info');
+				} else {
+					showToast('Gagal hapus', 'danger');
+				}
+			})
+			.fail(() => showToast('Gagal koneksi', 'danger'));
+	});
+
+	// === 4. LOAD STAT: TOTAL USERS ===
+	$.get(`${API_URL}users.php?token=${API_TOKEN}&action=getUsers&limit=1`, data => {
+		$('#totalUsers').text(Array.isArray(data) ? data.length : 0);
+	}).fail(() => $('#totalUsers').text('?'));
+
+	// === 5. LOAD STAT: TOTAL ARTICLES ===
+	$.get(`${API_ARTICLES_URL}articles.php?token=${API_TOKEN}&action=getAll&limit=1`, res => {
+		$('#totalArticles').text(res.total || 0);
+	}).fail(() => $('#totalArticles').text('?'));
+
+
+	// === TOMBOL TAMPILKAN / SEMBUNYIKAN ===
+	$(document).on('click', '#toggleEmptyTitles', function () {
+		const $btn = $(this);
+		const $list = $('#emptyTitlesList');
+		const isHidden = $list.is(':hidden');
+
+		if (isHidden) {
+			$btn.html('<i class="bi bi-eye-slash"></i> Sembunyikan').removeClass('btn-outline-warning').addClass('btn-outline-secondary');
+			$list.slideDown(300, function () {
+				if ($list.children().length === 0) {
+					loadEmptyTitles(); // Load saat pertama dibuka
+				}
+			});
+		} else {
+			$btn.html('<i class="bi bi-eye"></i> Tampilkan').removeClass('btn-outline-secondary').addClass('btn-outline-warning');
+			$list.slideUp(300);
+		}
+	});
+
+	$(document).on('click', '.check-related', function () {
+		const title = $(this).data('title');
+		const encoded = encodeURIComponent(title);
+		const urlRelated = `${API_ARTICLES_URL}articles.php?token=${API_TOKEN}&action=getAll&limit=50&search=${encoded}&search_on=title`;
+
+		$('#checkModalTitle').text(title);
+		$('#checkRelatedList').html('<p class="text-muted">Mencari artikel relevan...</p>');
+		$('#checkModalFooter').empty();
+
+		// CARI ARTIKEL DENGAN JUDUL MIRIP
+		$.get(`${urlRelated}`, res => {
+			console.log(`SEARCH = ${encoded}`);
+			console.log(`urlRelated = ${urlRelated}`);
+			const articles = res.data || [];
+			const $list = $('#checkRelatedList').empty();
+
+			if (articles.length === 0) {
+				$list.html('<p class="text-warning">Tidak ada artikel dengan judul serupa.</p>');
+				$('#checkModalFooter').html(`
+					<button class="btn btn-success create-from-check" data-title="${title}">
+						<i class="bi bi-plus"></i> Buat Artikel Baru
+					</button>
+				`);
+			} else {
+				const ul = $('<ul class="list-group"></ul>');
+
+				// DI DALAM $.get(...) setelah data artikel diterima
+				articles.forEach(art => {
+					const isExactMatch = art.title.trim().toLowerCase() === title.trim().toLowerCase();
+					
+					const titleDisplay = escapeHtml(art.title);
+					const badge = isExactMatch 
+						? '<span class="badge bg-danger ms-2 animate__animated animate__pulse animate__infinite">SAMA PERSIS!</span>'
+						: '<span class="badge bg-warning text-dark ms-2">Mirip</span>';
+
+					const highlightClass = isExactMatch ? 'border-danger border-3 shadow-lg' : 'border-light';
+
+					ul.append(`
+					<li class="list-group-item d-flex justify-content-between align-items-center ${highlightClass} position-relative">
+						<div class="flex-grow-1 pe-3">
+							<strong>${titleDisplay}</strong>${badge}<br>
+							<small class="text-muted">${art.date_add}</small>
+							${isExactMatch ? '<div class="text-danger fw-bold mt-1"><i class="bi bi-exclamation-triangle-fill"></i> Judul ini 100% sama! Tidak perlu buat baru.</div>' : ''}
+						</div>
+						<div>
+							<button class="btn btn-sm btn-outline-info view-detail me-1" data-id="${art.id}">
+								<i class="bi bi-eye"></i> Lihat
+							</button>
+							${isExactMatch ? '' : `
+							<button class="btn btn-sm btn-outline-success create-anyway" data-title="${title}">
+								<i class="bi bi-plus-circle"></i> Buat Juga
+							</button>
+							`}
+						</div>
+					</li>
+					`);
+				});
+
+				$list.append(ul);
+
+				$('#checkModalFooter').html(`
+					<button class="btn btn-danger delete-empty-check" data-title="${title}">
+						<i class="bi bi-trash"></i> Hapus dari Daftar
+					</button>
+				`);
+			}
+
+			const modal = new bootstrap.Modal('#checkRelatedModal');
+			modal.show();
+		}).fail(() => {
+			$('#checkRelatedList').html('<p class="text-danger">Gagal memuat artikel.</p>');
+		});
+	});    
+
+	$(document).on('click', '.view-detail', function () {
+		const id = $(this).data('id');
+		if (!id) return;
+
+		// Tutup modal check dulu
+		$('#checkRelatedModal').modal('hide');
+
+		// Tunggu sedikit biar transisi halus
+		setTimeout(() => {
+			// Cek: apakah kita sedang di halaman articles?
+			if (typeof showDetailModalAfterHide === 'function') {
+				// Kalau iya → langsung pakai fungsi yang sudah ada
+				showDetailModalAfterHide(id);
+			} 
+			// Kalau tidak (misal dari dashboard) → redirect ke halaman articles + buka detail
+			else {
+				// Arahkan ke halaman articles + tambahkan parameter ?detail=id
+				window.location.href = '/articles?detail=' + id;
+			}
+		}, 300);
+	});
+
+	$(document).on('click', '.create-from-check', function () {
+		const title = $(this).data('title');
+		$('#checkRelatedModal').modal('hide');
+		$('#addTitle').val(title);
+		$('#createModal').modal('show');
+		$('#addContent').val('');
+		$('#addHashtags').val('');
+		setTimeout(() => $('#addContent').focus(), 300);
+	});	
+
+	$(document).on('click', '.delete-empty-check', function () {
+		const title = $(this).data('title');
+		if (!confirm(`Hapus "${title}" dari daftar judul tidak ditemukan?`)) return;
+
+		$.get(`${API_ARTICLES_URL}articles.php?token=${API_TOKEN}&action=deleteEmptyTitle&title=${encodeURIComponent(title)}`)
+			.done(res => {
+				if (res.success) {
+					$('#checkRelatedModal').modal('hide');
+					loadEmptyTitles(); // Refresh daftar
+					showToast(`"${title}" dihapus dari daftar`, 'success');
+				} else {
+					showToast('Gagal hapus', 'danger');
+				}
+			});
+	});
+
+	// === INIT ===
+	const isArticlesPage = window.location.pathname.includes('/articles');
+	if (!isArticlesPage) {
+		loadEmptyTitles(); // Hanya load otomatis di dashboard
+	}
+
+	// === 4. LOAD STAT: USER ONLINE ===
+	const url = `${API_URL}users.php?token=${API_TOKEN}&action=getOnlineCount`;
+	console.log('USER ONLINE = ' + url);
+	$.get(url, data => {
+		$('#onlineUsers').text(data.online || 0);
+	}).fail(() => $('#onlineUsers').text('?'));
+
+	// === 5. LOAD STAT: TOTAL USERS ===
+	const url2 = `${API_URL}users.php?token=${API_TOKEN}&action=getUsers`;
+	console.log('TOTAL USER = ' + url2);
+	$.get(url2, data => {
+		$('#totalUsers').text(Array.isArray(data) ? data.length : 0);
+	}).fail(() => $('#totalUsers').text('?'));
+
+	// === 6. LOAD STAT: TOTAL ARTICLES ===
+	$.get(`${API_ARTICLES_URL}articles.php?token=${API_TOKEN}&action=getAll&limit=1`, res => {
+		$('#totalArticles').text(res.total || 0);
+	}).fail(() => $('#totalArticles').text('?'));
+
+	// === AUTO REFRESH STAT SETIAP 30 DETIK ===
+	setInterval(() => {
+		$.get(`${API_URL}users.php?token=${API_TOKEN}&action=getOnlineCount`, data => {
+			$('#onlineUsers').text(data.online || 0);
+		});
+	}, 10000);
+
+});

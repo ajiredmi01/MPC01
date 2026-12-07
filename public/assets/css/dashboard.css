@@ -1,0 +1,124 @@
+/* public/css/dashboard.css */ 
+
+.navbar-brand { font-weight: bold; }
+.stat-card { transition: transform 0.2s; }
+.stat-card:hover { transform: translateY(-5px); }
+.nav-link.active { font-weight: bold; color: #0d6efd !important; }
+
+/* Responsif: 2 kolom di md+ */
+#emptyTitlesList .card-body strong {
+    font-size: 0.95rem;
+}
+#emptyTitlesList .card {
+    transition: transform 0.2s;
+}
+#emptyTitlesList .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1) !important;
+}
+
+/* JUDUL: BISA 2 BARIS, TIDAK DIPOTONG */
+#emptyTitlesList .title-multiline {
+    font-size: 0.95rem;
+    line-height: 1.4;
+    word-break: break-word;
+    hyphens: auto;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-height: 2.8rem; /* 2 baris × 1.4 */
+}
+
+/* PINTEREST-STYLE GRID UNTUK ARTIKEL TERBARU */
+#latestArticlesGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 250px);
+    gap: 1.5rem;
+}
+
+#latestArticlesGrid > div {
+    width: 250px !important;
+    max-width: none !important;
+    flex: none !important;
+}
+
+.article-card {
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    transition: transform 0.2s, box-shadow 0.2s;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+}
+
+.article-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+}
+
+.article-card-image {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    flex-shrink: 0;
+}
+
+.article-card-body {
+    padding: 1rem;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.article-card-title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: #333;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.article-card-content {
+    font-size: 0.85rem;
+    color: #666;
+    line-height: 1.4;
+    margin-bottom: 0.75rem;
+    flex-grow: 1;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.article-card-stats {
+    display: flex;
+    gap: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid #eee;
+    font-size: 0.8rem;
+}
+
+.article-card-stat {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: #666;
+}
+
+.article-card-stat i {
+    font-size: 0.9rem;
+}

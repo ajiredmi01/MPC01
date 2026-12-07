@@ -1,0 +1,396 @@
+<?php
+// app/views/public/article_view.php
+$controller = $this;
+$article = $this->article;
+$slug = $this->slug;
+$breadcrumb = $this->breadcrumb ?? []; // dari controller
+$is_search = $this->is_search ?? false;
+$query = $this->query ?? '';
+
+// Get API token - untuk halaman publik, selalu gunakan PUBLIC_API_TOKEN
+$apiToken = defined('PUBLIC_API_TOKEN') ? PUBLIC_API_TOKEN : 'pub_' . md5('mpc1_public_comments_' . date('Y-m-d'));
+
+// RENDER MARKDOWN PAKAI PHP (Parsedown)
+require_once APP_PATH . '/app/lib/Parsedown.php'; // v1.7.4
+$parsedown = new Parsedown();
+$parsedown->setSafeMode(true);
+
+// SUDAH DIPARSE WIKI LINK DI CONTROLLER → LANGSUNG MARKDOWN
+
+$htmlContent = remove_hidden_content($article['content']);
+$htmlContent = $parsedown->text($htmlContent);
+// $htmlContent = $article['content'];
+
+// TAMBAH KELAS LINK
+$htmlContent = str_replace('<a ', '<a class="text-primary fw-medium" ', $htmlContent);
+?>
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= htmlspecialchars($article['title']) ?> - MPC1</title>
+    <meta name="description" content="<?= substr(strip_tags($htmlContent), 0, 160) ?>">
+    <link rel="canonical" href="<?= BASE_URL ?>artikel/<?= $slug ?>">
+    <!-- Contoh URL artikel detail: http://192.168.0.100:8897/artikel/linux-security-modules-lsm -->
+    <link href="<?= ASSETS_URL ?>css/articles.css" rel="stylesheet">
+    <link href="<?= ASSETS_URL ?>css/related-articles.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+<body class="bg-light">
+
+    <!-- NAVBAR -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="<?= BASE_URL ?>">MPC1</a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>artikel">Kembali</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- BREADCRUMB & SEARCH (dibawah navbar) -->
+    <div class="bg-white border-bottom">
+        <div class="container py-3">
+            <!-- BREADCRUMB -->
+            <nav aria-label="breadcrumb" class="mb-3">
+                <ol class="breadcrumb mb-0">
+                    <?php foreach ($breadcrumb as $i => $crumb): ?>
+                        <li class="breadcrumb-item <?= $crumb['url'] ? '' : 'active' ?>">
+                            <?php if ($crumb['url']): ?>
+                                <a href="<?= $crumb['url'] ?>"><?= htmlspecialchars($crumb['text']) ?></a>
+                            <?php else: ?>
+                                <?= htmlspecialchars($crumb['text']) ?>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ol>
+            </nav>
+
+            <!-- SEARCH -->
+            <form method="GET" action="<?= BASE_URL ?>artikel">
+                <div class="input-group input-group-sm">
+                    <input type="text" 
+                           name="search" 
+                           class="form-control" 
+                           placeholder="<?= $is_search ? 'Cari lagi...' : 'Cari artikel...' ?>" 
+                           value="<?= $is_search ? htmlspecialchars($query) : '' ?>" 
+                           required>
+                    <button class="btn btn-primary" type="submit">
+                        <i class="bi bi-search"></i> Cari
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="container my-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <article class="bg-white p-5 rounded shadow">
+                    <h1 class="display-5 fw-bold mb-4"><?= htmlspecialchars($article['title']) ?></h1>
+                    <p class="text-muted mb-4">
+                        <small>
+                            <i class="bi bi-calendar"></i> <?= date('d F Y, H:i', strtotime($article['date_add'])) ?>
+                            &nbsp; | &nbsp;
+                            <i class="bi bi-eye"></i> <?= $article['views'] ?> views
+                        </small>
+                    </p>
+                    <hr>
+                    <div class="article-content lh-lg">
+                        <?= $htmlContent ?>
+                    </div>
+                </article>
+
+                <!-- RELATED ARTICLES SECTION -->
+                <?php if (!empty($article['related'])): ?>
+                <div class="bg-white p-5 rounded shadow mt-5">
+                    <h3 class="fw-bold mb-4">
+                        <i class="bi bi-link-45deg"></i> Artikel Terkait
+                    </h3>
+                    
+                    <div id="relatedArticlesContainer" class="row g-3">
+                        <p class="text-muted">Memuat artikel terkait...</p>
+                    </div>
+                </div>
+                <?php endif; ?>
+
+                <!-- COMMENTS SECTION -->
+                <div class="bg-white p-5 rounded shadow mt-5">
+                    <h3 class="fw-bold mb-4"><i class="bi bi-chat-dots"></i> Komentar</h3>
+
+                    <!-- DISPLAY APPROVED COMMENTS -->
+                    <div id="commentsList" class="mb-5">
+                        <p class="text-muted">Memuat komentar...</p>
+                    </div>
+
+                    <!-- COMMENT FORM -->
+                    <?php if ($article['allow_comments'] == 1): ?>
+                        <form id="commentForm" class="mt-5">
+                            <input type="hidden" id="commentParentId" name="parent_id" value="">
+                            <h5 class="fw-bold mb-3" id="commentFormTitle">Tulis Komentar</h5>
+                            <div id="replyingTo" class="alert alert-info mb-3" style="display:none;">
+                                <i class="bi bi-reply"></i> Membalas komentar dari <strong id="replyingToName"></strong>
+                                <button type="button" class="btn-close float-end" onclick="cancelReply()"></button>
+                            </div>
+                            <div class="mb-3">
+                                <label for="commentName" class="form-label">Nama <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="commentName" name="name" required placeholder="Nama Anda">
+                            </div>
+                            <div class="mb-3">
+                                <label for="commentEmail" class="form-label">Email <span class="text-danger">*</span></label>
+                                <input type="email" class="form-control" id="commentEmail" name="email" required placeholder="email@example.com">
+                            </div>
+                            <div class="mb-3">
+                                <label for="commentContent" class="form-label">Komentar <span class="text-danger">*</span></label>
+                                <textarea class="form-control" id="commentContent" name="content" rows="4" required placeholder="Tulis komentar Anda..."></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-send"></i> <span id="submitBtnText">Kirim Komentar</span>
+                            </button>
+                            <div id="commentMessage" class="alert mt-3" style="display:none;"></div>
+                        </form>
+                    <?php else: ?>
+                        <p class="alert alert-info"><i class="bi bi-info-circle"></i> Komentar tidak diizinkan untuk artikel ini.</p>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const articleId = <?= (int)$article['id'] ?>;
+        const allowComments = <?= (int)$article['allow_comments'] ?>;
+        const API_TOKEN = '<?= htmlspecialchars($apiToken) ?>';
+        const BASE_URL = '<?= BASE_URL ?>';
+
+        // Load comments when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            loadComments();
+            loadRelatedArticles();
+            
+            // Attach form submit handler if comments are allowed
+            if (allowComments === 1) {
+                document.getElementById('commentForm').addEventListener('submit', submitComment);
+            }
+        });
+
+        function loadComments() {
+            fetch(`${BASE_URL}articletoken/?action=getComments&article_id=${articleId}&token=${API_TOKEN}`)
+                .then(res => res.json())
+                .then(data => {
+                    const container = document.getElementById('commentsList');
+                    if (!data.data || data.data.length === 0) {
+                        container.innerHTML = '<p class="text-muted">Belum ada komentar. Jadilah yang pertama!</p>';
+                        return;
+                    }
+                    
+                    // Build comment tree
+                    const tree = buildCommentTree(data.data);
+                    container.innerHTML = renderCommentTree(tree, 0);
+                })
+                .catch(err => {
+                    document.getElementById('commentsList').innerHTML = '<p class="text-danger">Gagal memuat komentar</p>';
+                });
+        }
+
+        // Build hierarchical tree from flat comments array
+        function buildCommentTree(comments) {
+            const map = {};
+            const tree = [];
+            
+            // Create map
+            comments.forEach(c => {
+                c.children = [];
+                map[c.id] = c;
+            });
+            
+            // Build tree
+            comments.forEach(c => {
+                if (c.parent_id && map[c.parent_id]) {
+                    map[c.parent_id].children.push(c);
+                } else {
+                    tree.push(c);
+                }
+            });
+            
+            return tree;
+        }
+
+        // Render comment tree with indentation
+        function renderCommentTree(comments, level) {
+            if (!comments || comments.length === 0) return '';
+            
+            let html = '';
+            const maxIndent = 4;
+            const actualLevel = Math.min(level, maxIndent);
+            const marginLeft = actualLevel * 30;
+            const isReply = level > 0;
+            
+            comments.forEach(comment => {
+                const replyBtn = allowComments === 1 
+                    ? `<button class="btn btn-sm btn-outline-primary reply-btn" onclick="replyTo(${comment.id}, '${escapeHtml(comment.name).replace(/'/g, "\\'")}')">
+                        <i class="bi bi-reply"></i> Balas
+                       </button>` 
+                    : '';
+                
+                html += `
+                    <div class="card mb-3 ${isReply ? 'border-start border-primary border-3' : ''}" style="margin-left: ${marginLeft}px;">
+                        <div class="card-body py-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="card-subtitle mb-2">
+                                        <strong class="text-primary">${escapeHtml(comment.name)}</strong>
+                                        ${isReply ? '<span class="badge bg-info ms-2"><i class="bi bi-reply"></i> Balasan</span>' : ''}
+                                    </h6>
+                                    <small class="text-muted">
+                                        <i class="bi bi-calendar3"></i> ${new Date(comment.date_add).toLocaleDateString('id-ID', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'})}
+                                    </small>
+                                </div>
+                                ${replyBtn}
+                            </div>
+                            <p class="card-text mt-2 mb-0">${escapeHtml(comment.content)}</p>
+                        </div>
+                    </div>
+                `;
+                
+                // Render children
+                if (comment.children && comment.children.length > 0) {
+                    html += renderCommentTree(comment.children, level + 1);
+                }
+            });
+            
+            return html;
+        }
+
+        // Reply to a comment
+        function replyTo(commentId, commentName) {
+            document.getElementById('commentParentId').value = commentId;
+            document.getElementById('commentFormTitle').innerHTML = '<i class="bi bi-reply"></i> Balas Komentar';
+            document.getElementById('replyingTo').style.display = 'block';
+            document.getElementById('replyingToName').textContent = commentName;
+            document.getElementById('submitBtnText').textContent = 'Kirim Balasan';
+            
+            // Scroll to form
+            document.getElementById('commentForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            document.getElementById('commentContent').focus();
+        }
+
+        // Cancel reply mode
+        function cancelReply() {
+            document.getElementById('commentParentId').value = '';
+            document.getElementById('commentFormTitle').innerHTML = 'Tulis Komentar';
+            document.getElementById('replyingTo').style.display = 'none';
+            document.getElementById('replyingToName').textContent = '';
+            document.getElementById('submitBtnText').textContent = 'Kirim Komentar';
+        }
+
+        function submitComment(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(document.getElementById('commentForm'));
+            const parentId = formData.get('parent_id') || null;
+            const data = {
+                article_id: articleId,
+                parent_id: parentId ? parseInt(parentId) : null,
+                name: formData.get('name'),
+                email: formData.get('email'),
+                content: formData.get('content')
+            };
+
+            fetch(`${BASE_URL}articletoken/?action=addComment&token=${API_TOKEN}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(res => res.json())
+            .then(result => {
+                const msgDiv = document.getElementById('commentMessage');
+                if (result.success) {
+                    msgDiv.className = 'alert alert-success';
+                    msgDiv.innerHTML = '<i class="bi bi-check-circle"></i> ' + (data.parent_id ? 'Balasan' : 'Komentar') + ' berhasil dikirim! Tunggu persetujuan admin.';
+                    document.getElementById('commentForm').reset();
+                    cancelReply(); // Reset reply mode
+                    loadComments();
+                } else {
+                    msgDiv.className = 'alert alert-danger';
+                    msgDiv.innerHTML = `<i class="bi bi-exclamation-circle"></i> ${result.error || 'Gagal mengirim'}`;
+                }
+                msgDiv.style.display = 'block';
+                setTimeout(() => { msgDiv.style.display = 'none'; }, 5000);
+            })
+            .catch(err => {
+                const msgDiv = document.getElementById('commentMessage');
+                msgDiv.className = 'alert alert-danger';
+                msgDiv.innerHTML = '<i class="bi bi-exclamation-circle"></i> Terjadi kesalahan';
+                msgDiv.style.display = 'block';
+            });
+        }
+
+        function loadRelatedArticles() {
+            const relatedIds = '<?= htmlspecialchars($article['related'] ?? '') ?>';
+            if (!relatedIds || relatedIds.trim() === '') {
+                return; // No related articles
+            }
+
+            fetch(`${BASE_URL}articletoken/?action=getByIds&ids=${encodeURIComponent(relatedIds)}&token=${API_TOKEN}`)
+                .then(res => res.json())
+                .then(data => {
+                    const container = document.getElementById('relatedArticlesContainer');
+                    if (!data.articles || data.articles.length === 0) {
+                        container.innerHTML = '<p class="text-muted">Tidak ada artikel terkait</p>';
+                        return;
+                    }
+
+                    // Build related articles grid
+                    let html = '';
+                    data.articles.forEach(article => {
+                        const title = escapeHtml(article.title);
+                        const slug = article.slug || '';
+                        const views = article.views || 0;
+                        const date = new Date(article.date_add).toLocaleDateString('id-ID');
+                        
+                        html += `
+                            <div class="col-md-6 col-lg-4">
+                                <a href="${BASE_URL}artikel/${slug}" class="card h-100 text-decoration-none text-dark card-hover">
+                                    <div class="card-body">
+                                        <h6 class="card-title fw-bold mb-2">${title}</h6>
+                                        <small class="text-muted d-block">
+                                            <i class="bi bi-calendar"></i> ${date}
+                                        </small>
+                                        <small class="text-muted d-block">
+                                            <i class="bi bi-eye"></i> ${views} views
+                                        </small>
+                                    </div>
+                                    <div class="card-footer bg-light border-top-0">
+                                        <small class="text-primary fw-medium">
+                                            Baca selengkapnya <i class="bi bi-arrow-right"></i>
+                                        </small>
+                                    </div>
+                                </a>
+                            </div>
+                        `;
+                    });
+
+                    container.innerHTML = html;
+                })
+                .catch(err => {
+                    console.error('Error loading related articles:', err);
+                    document.getElementById('relatedArticlesContainer').innerHTML = 
+                        '<p class="text-danger">Gagal memuat artikel terkait</p>';
+                });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>

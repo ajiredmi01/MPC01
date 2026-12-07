@@ -1,0 +1,10 @@
+# public/robots.txt
+User-agent: *
+Disallow: /api/
+Disallow: /apitoken/
+Disallow: /articletoken/
+Disallow: /login
+Disallow: /dashboard
+Disallow: /users
+Allow: /artikel/
+Sitemap: http://192.168.0.100:8897/sitemap.xml

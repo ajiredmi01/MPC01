@@ -1,0 +1,15 @@
+/* Related Articles Cards Styling */
+.card-hover {
+	transition: all 0.3s ease;
+	border: 1px solid #e9ecef;
+}
+
+.card-hover:hover {
+	transform: translateY(-4px);
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+	border-color: #007bff;
+}
+
+.card-hover .card-body {
+	min-height: 80px;
+}

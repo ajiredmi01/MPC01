@@ -1,0 +1,4 @@
+# MPC1/.htaccess
+RewriteEngine On
+RewriteRule ^$ public/ [L]
+RewriteRule (.*) public/$1 [L]

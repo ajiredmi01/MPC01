@@ -1,0 +1,42 @@
+# public/.htaccess
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # === SKIP API CALLS - CHECK FILES FIRST ===
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule ^ - [L]
+
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # === EXPLICIT API EXCLUSION ===
+    RewriteCond %{REQUEST_URI} ^/api/
+    RewriteRule ^ - [L]
+
+    # === PENCARIAN: /artikel/search/dari-nol → PASS QUERY ASLI ===
+    RewriteRule ^artikel/search/([a-z0-9-]+)$ index.php?url=artikel/search&search=$1 [QSA,L]
+
+    # === CONTOH URL ARTIKEL (PUBLIC) ===
+    # http://192.168.0.100:8897/artikel/linux-security-modules-lsm
+    # Rewrite ke: index.php?url=artikel/view&slug=linux-security-modules-lsm
+
+    # === LIHAT ARTIKEL ===
+    RewriteRule ^artikel/([a-z0-9-]+)$ index.php?url=artikel/view&slug=$1 [QSA,L]
+    RewriteRule ^artikel/?$ index.php?url=artikel [QSA,L]
+
+    # === API (Legacy compatibility) ===
+    RewriteCond %{REQUEST_URI} ^/apitoken/([a-zA-Z0-9]+)$
+    RewriteRule ^apitoken/([a-zA-Z0-9]+) api/users.php?token=$1 [QSA,L]
+
+    RewriteCond %{REQUEST_URI} ^/articletoken/([a-zA-Z0-9]+)$
+    RewriteRule ^articletoken/([a-zA-Z0-9]+)$ api/articles.php?token=$1 [QSA,L]
+
+    # === API TOKEN VIA QUERY STRING ===
+    # /articletoken/?action=getComments&token=xxx → api/articles.php
+    RewriteRule ^articletoken/?$ api/articles.php [QSA,L]
+    RewriteRule ^apitoken/?$ api/users.php [QSA,L]
+
+    # === FRONT CONTROLLER ===
+    RewriteRule ^(.*)$ index.php?url=$1 [QSA,L]
+</IfModule>

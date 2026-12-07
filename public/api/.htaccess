@@ -1,0 +1,6 @@
+# api/.htaccess
+# Ensure PHP is executed in this directory
+AddType application/x-httpd-php .php
+
+# Disable rewriting in API directory
+RewriteEngine Off

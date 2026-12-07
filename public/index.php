@@ -1,0 +1,108 @@
+<?php
+// public/index.php
+define('APP_PATH', dirname(__DIR__));
+require_once APP_PATH . '/config/config.php';
+
+$link = ''; // atau nilai default yang sesuai
+$_SESSION['debug_link'] = $link;
+
+$request = $_GET['url'] ?? 'login';
+// public/index.php (sementara) 
+try {
+	switch ($request) {
+		case 'login':
+			require_once APP_PATH . '/app/controllers/LoginController.php';
+			$controller = new LoginController();
+
+			if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+				$_SESSION['post_login'] = $_POST; // Simpan semua POST
+				$controller->request();
+			} else {
+				$controller->index();
+			}
+			break;
+
+		case 'login/verify':
+			require_once APP_PATH . '/app/controllers/LoginController.php';
+			$controller = new LoginController();
+			$controller->verify();
+			break;
+
+		case 'logout':
+			require_once APP_PATH . '/app/controllers/LoginController.php';
+			$controller = new LoginController();
+			$controller->logout();
+			break;
+
+		case 'dashboard':
+			require_once APP_PATH . '/app/controllers/DashboardController.php';
+			$controller = new DashboardController();
+			$controller->index();
+			break;
+
+		case 'users':
+			require_once APP_PATH . '/app/controllers/UserController.php';
+			$controller = new UserController();
+			$controller->index();
+			break;
+
+		case 'articles':
+			require_once APP_PATH . '/app/controllers/ArticleController.php';
+			$controller = new ArticleController();
+			$controller->index();
+			break;
+
+		case 'profile':
+		    require_once APP_PATH . '/app/controllers/ProfileController.php';
+		    $controller = new ProfileController();
+		    $controller->index();
+		    break;
+
+// ---- API ROUTES (dengan token auth) -------------------------------------------------------
+		case 'apitoken':
+			// Route: /apitoken/?action=...&token=...
+			require_once APP_PATH . '/public/api/users.php';
+			break;
+
+		case 'articletoken':
+			// Route: /articletoken/?action=...&token=...
+			require_once APP_PATH . '/public/api/articles.php';
+			break;
+
+// ---- ATAS ADMIN -------------------------------------------------------
+// ---- BAWAH PUBLIC -----------------------------------------------------
+
+		case 'artikel':
+		case 'artikel/search':
+		    require_once APP_PATH . '/app/controllers/PublicArticleController.php';
+		    $controller = new PublicArticleController();
+			if (isset($_GET['search'])) {
+		        $controller->search();
+		    } else {
+		        $controller->index();
+		    }
+		    break;
+
+		case 'artikel/view':
+		    // Contoh URL untuk melihat artikel detail:
+		    // http://192.168.0.100:8897/artikel/linux-security-modules-lsm
+		    // Akan diarahkan ke controller PublicArticleController->view()
+		    require_once APP_PATH . '/app/controllers/PublicArticleController.php';
+		    $controller = new PublicArticleController();
+		    $controller->view();
+		    break;
+
+// ---- ATAS PUBLIC -----------------------------------------------------
+
+		default:
+			http_response_code(404);
+			echo "Request tidak sah.<h1>404</h1>";
+			break;
+	}
+} catch (Throwable $e) {
+	http_response_code(500);
+	echo "<pre>ERROR 500\nFile: " . $e->getFile() . "\nLine: " . $e->getLine() . "\nMessage: " . $e->getMessage() . "</pre>";
+}
+
+
+// var_dump($_SESSION['_user']);
