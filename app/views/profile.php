@@ -8,9 +8,19 @@ $fullUser = $this->userModel->getById($user['user_id']); // jika butuh data tamb
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Profil - <?= htmlspecialchars($user['user_name']) ?></title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <?php if (IS_OFF === 0): ?>
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+        <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <?php else: ?>
+        <link rel="stylesheet" href="<?= ASSETS_URL ?>/offline/bootstrap.min.css">
+        <link rel="stylesheet" href="<?= ASSETS_URL ?>/offline/bootstrap-icons.min.css">
+        <script src="<?= ASSETS_URL ?>/offline/jquery.min.js"></script>
+        <script src="<?= ASSETS_URL ?>/offline/bootstrap.bundle.min.js"></script>
+    <?php endif; ?>
 </head>
 <body>
     <?php require_once APP_PATH . '/app/views/navbar.php'; ?>
