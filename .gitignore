@@ -1,6 +1,10 @@
-logs/
-storage/replika/
-node_modules/
-vendor/
-public/cdn/
+*.log
 .env
+logs/
+node_modules/
+public/cdn/
+storage/database/
+storage/rate/
+storage/replika/
+storage/temp/
+vendor/
