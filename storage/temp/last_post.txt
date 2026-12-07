@@ -1,5 +1,0 @@
-Array
-(
-    [csrf_token] => bce394d16e18638cf53d3156be3c46c5
-    [email] => protocyber001@gmail.com
-)

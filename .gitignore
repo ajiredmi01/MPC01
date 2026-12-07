@@ -1,6 +1,12 @@
 logs/
 storage/replika/
+storage/database/
+storage/temp/
+storage/rate/
 node_modules/
 vendor/
 public/cdn/
+.vscode/
 .env
+*.log
+*.db

@@ -7,8 +7,8 @@ $breadcrumb = $this->breadcrumb ?? []; // dari controller
 $is_search = $this->is_search ?? false;
 $query = $this->query ?? '';
 
-// Get API token - untuk halaman publik, selalu gunakan PUBLIC_API_TOKEN
-$apiToken = defined('PUBLIC_API_TOKEN') ? PUBLIC_API_TOKEN : 'pub_' . md5('mpc1_public_comments_' . date('Y-m-d'));
+// Get API token - untuk halaman publik, selalu gunakan PUBLIC_API_TOKEN (didefinisikan di config/config.php)
+$apiToken = PUBLIC_API_TOKEN;
 
 // RENDER MARKDOWN PAKAI PHP (Parsedown)
 require_once APP_PATH . '/app/lib/Parsedown.php'; // v1.7.4
