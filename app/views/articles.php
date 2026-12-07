@@ -83,8 +83,8 @@ class ArticleView {
 			// STATUS OFFLINE : LOCALHOST
 			?>
 
-			<link rel="stylesheet" href="<?= ASSETS_URL ?>/offline/bootstrap.min.css">
-			<link rel="stylesheet" href="<?= ASSETS_URL ?>/offline/bootstrap-icons.min.css">
+			<link rel="stylesheet" href="<?= ASSETS_URL ?>/offline/bootstrap.min.css?v=<?= time() ?>">
+			<link rel="stylesheet" href="<?= ASSETS_URL ?>/offline/bootstrap-icons.min.css?v=<?= time() ?>">
 			<script src="<?= ASSETS_URL ?>/offline/jquery.min.js"></script>
 			<script src="<?= ASSETS_URL ?>/offline/bootstrap.bundle.min.js"></script>
 
