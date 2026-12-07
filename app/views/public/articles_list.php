@@ -30,8 +30,8 @@ $totalPages = ceil($total / $limit);
 		<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
 		<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 	<?php else: ?>
-		<link rel="stylesheet" href="<?= ASSETS_URL ?>/offline/bootstrap.min.css">
-		<link rel="stylesheet" href="<?= ASSETS_URL ?>/offline/bootstrap-icons.min.css">
+		<link rel="stylesheet" href="<?= ASSETS_URL ?>/offline/bootstrap.min.css?v=<?= time() ?>">
+		<link rel="stylesheet" href="<?= ASSETS_URL ?>/offline/bootstrap-icons.min.css?v=<?= time() ?>">
 		<script src="<?= ASSETS_URL ?>/offline/jquery.min.js"></script>
 		<script src="<?= ASSETS_URL ?>/offline/bootstrap.bundle.min.js"></script>
 	<?php endif; ?>
