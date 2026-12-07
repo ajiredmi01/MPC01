@@ -1,0 +1,6 @@
+logs/
+storage/replika/
+node_modules/
+vendor/
+public/cdn/
+.env
