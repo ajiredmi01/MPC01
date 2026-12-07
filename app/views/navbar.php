@@ -74,3 +74,8 @@ $seconds = $remaining % 60;
 		</div>
 	</div>
 </nav>
+<style>
+.dropdown-menu.show {
+	display: block !important;
+}
+</style>
