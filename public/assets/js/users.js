@@ -49,7 +49,7 @@ $(document).ready(function () {
 				const $resultCount = $('#resultCount').text('');
 
 				if (response.error) {
-					$userList.append(`<li class="list-group-item text-danger">Gagal: ${response.error}</li>`);
+					$userList.append(`<li class="list-group-item text-danger">Gagal: ${response.message || response.error}</li>`);
 					return;
 				}
 
@@ -400,7 +400,7 @@ $(document).ready(function () {
 			dataType: 'json',
 			xhrFields: { withCredentials: true },
 			success: res => {
-				if (res.error) return showToast(res.error, 'danger');
+				if (res.error) return showToast(res.message || res.error, 'danger');
 				showToast('User dihapus!', 'info');
 				loadUsers(currentPage, searchQuery);
 			},

@@ -212,7 +212,7 @@ $(document).ready(function () {
 				}
 
 				if (res.error) {
-					$list.append(`<li class="list-group-item text-danger">${res.error}</li>`);
+					$list.append(`<li class="list-group-item text-danger">${res.message || res.error}</li>`);
 					return;
 				}
 
@@ -868,7 +868,7 @@ $(document).ready(function () {
 			contentType: false,
 			success: function(res) {
 				hideButtonLoading($saveBtn);
-				if (res.error) return showToast(res.error, 'danger');
+				if (res.error) return showToast(res.message || res.error, 'danger');
 				// if(editOwnerId !== editOwner){
 				// 	showToast('Pemilik baru >> ID user = '+ iduser +', Nama user = ' + iduser_text, 'info');
 				// }
@@ -884,7 +884,7 @@ $(document).ready(function () {
 			},
 			error: function(xhr) {
 				hideButtonLoading($saveBtn);
-				showToast('Gagal simpan: ' + (xhr.responseJSON?.error || 'Server error'), 'danger');
+				showToast('Gagal simpan: ' + (xhr.responseJSON?.message || xhr.responseJSON?.error || 'Server error'), 'danger');
 			}
 		});
 	});
@@ -897,7 +897,7 @@ $(document).ready(function () {
 		showButtonLoading($btn);
 		$.get(`${API_URL_ARTICLES}articles.php?token=${API_TOKEN}&action=delete&id=${id}`, res => {
 			hideButtonLoading($btn);
-			if (res.error) return showToast(res.error, 'danger');
+			if (res.error) return showToast(res.message || res.error, 'danger');
 			showToast('Artikel dihapus!', 'info');
 			loadArticles(currentPage, searchQuery);
 		}).fail(() => {
@@ -945,7 +945,7 @@ $(document).ready(function () {
 		.done(res => {
 			if (res.error) {
 				hideButtonLoading($saveBtn);
-				return showToast(res.error, 'danger');
+				return showToast(res.message || res.error, 'danger');
 			}
 			const idarticle = res.id;
 
@@ -1192,7 +1192,7 @@ $(document).ready(function () {
 
 		$.post(`${API_URL_ARTICLES}articles.php?token=${API_TOKEN}&action=${action}`, { id })
 			.done(res => {
-				if (res.error) return showToast(res.error, 'danger');
+				if (res.error) return showToast(res.message || res.error, 'danger');
 				showToast(isPublish ? 'Artikel dipublikasikan!' : 'Artikel jadi draft.', 'success');
 				loadArticles(currentPage, searchQuery);
 			})
@@ -1255,7 +1255,7 @@ $(document).ready(function () {
 					window.loadPendingCommentsArticles();
 				}
 			} else {
-				showToast(res.error || 'Gagal approve komentar', 'danger');
+				showToast(res.message || res.error || 'Gagal approve komentar', 'danger');
 				$btn.prop('disabled', false).html('<i class="bi bi-check-lg"></i>');
 			}
 		})
@@ -1295,7 +1295,7 @@ $(document).ready(function () {
 					window.loadPendingCommentsArticles();
 				}
 			} else {
-				showToast(res.error || 'Gagal hapus komentar', 'danger');
+				showToast(res.message || res.error || 'Gagal hapus komentar', 'danger');
 				$btn.prop('disabled', false).html('<i class="bi bi-trash"></i>');
 			}
 		})
@@ -1337,7 +1337,7 @@ function openCommentsModal(articleId) {
 	$.get(`${API_URL_ARTICLES}articles.php?token=${API_TOKEN}&action=getCommentsWithReplies&article_id=${articleId}`)
 		.done(response => {
 			if (response.error) {
-				$list.html(`<p class="text-danger text-center">${response.error}</p>`);
+				$list.html(`<p class="text-danger text-center">${response.message || response.error}</p>`);
 				return;
 			}
 			

@@ -16,10 +16,22 @@ class UserModel {
 				name TEXT NOT NULL,
 				description TEXT,
 				email TEXT UNIQUE,
+				roles INTEGER DEFAULT 0,
 				date_add DATETIME DEFAULT (datetime('now', 'localtime')),
 				date_update DATETIME DEFAULT (datetime('now', 'localtime'))
 			)
 		");
+		if (!$this->columnExists('roles')) {
+			$this->db->exec("ALTER TABLE users ADD COLUMN roles INTEGER DEFAULT 0");
+		}
+	}
+
+	private function columnExists($name) {
+		$res = $this->db->query("PRAGMA table_info(users)");
+		while ($row = $res->fetchArray(SQLITE3_ASSOC)) {
+			if ($row['name'] === $name) return true;
+		}
+		return false;
 	}
 
 	public function getByEmail($email) {
@@ -46,6 +58,14 @@ class UserModel {
 		$stmt->bindValue(3, $description, SQLITE3_TEXT);
 		$stmt->execute();
 		return $this->db->lastInsertRowID();
+	}
+
+	public function setRoles($id, $roles) {
+		$stmt = $this->db->prepare("UPDATE users SET roles = ? WHERE id = ?");
+		$stmt->bindValue(1, (int)$roles, SQLITE3_INTEGER);
+		$stmt->bindValue(2, (int)$id, SQLITE3_INTEGER);
+		$stmt->execute();
+		return true;
 	}
 
 	// TAMBAH SETELAH create() atau di akhir class
