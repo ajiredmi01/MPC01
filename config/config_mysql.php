@@ -3,15 +3,43 @@
 // MySQL Database Configuration
 
 // ============================================
+// .ENV LOADER (kredensial tidak di-commit)
+// ============================================
+if (!function_exists('loadEnvFile')) {
+    function loadEnvFile($path) {
+        if (!is_file($path)) {
+            return;
+        }
+        foreach (file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+            $line = trim($line);
+            if ($line === '' || $line[0] === '#') {
+                continue;
+            }
+            $pos = strpos($line, '=');
+            if ($pos === false) {
+                continue;
+            }
+            $key = trim(substr($line, 0, $pos));
+            $value = trim(substr($line, $pos + 1));
+            $value = trim($value, "\"'");
+            if ($key !== '' && getenv($key) === false) {
+                putenv($key . '=' . $value);
+            }
+        }
+    }
+}
+loadEnvFile(dirname(__DIR__) . '/.env');
+
+// ============================================
 // MYSQL CONNECTION SETTINGS
 // ============================================
 define('DB_TYPE', 'mysql'); // 'mysql' atau 'sqlite'
 
-define('DB_HOST', 'localhost');
-define('DB_PORT', 3306); // WAMP64 MySQL port
-define('DB_NAME', 'mpc1_db');
-define('DB_USER', 'root');
-define('DB_PASS', 'Dvqfgjv9aWnkxxt');
+define('DB_HOST', getenv('DB_HOST') ?: 'localhost');
+define('DB_PORT', getenv('DB_PORT') ?: 3306); // WAMP64 MySQL port
+define('DB_NAME', getenv('DB_NAME') ?: 'mpc1_db');
+define('DB_USER', getenv('DB_USER') ?: 'root');
+define('DB_PASS', getenv('DB_PASS') ?: '');
 define('DB_CHARSET', 'utf8mb4');
 
 // ============================================
