@@ -2,7 +2,7 @@
 // test_delete_article.php - Test delete endpoint
 
 if (!defined('APP_PATH')) {
-    define('APP_PATH', __DIR__);
+    define('APP_PATH', dirname(__DIR__));
 }
 
 $_SERVER['SERVER_NAME'] = $_SERVER['SERVER_NAME'] ?? 'localhost';

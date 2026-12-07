@@ -2,7 +2,7 @@
 // verify_article.php - Verifikasi artikel yang baru dibuat
 
 if (!defined('APP_PATH')) {
-    define('APP_PATH', __DIR__);
+    define('APP_PATH', dirname(__DIR__));
 }
 
 // Set environment variables

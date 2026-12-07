@@ -3,7 +3,7 @@
 
 // Define APP_PATH terlebih dahulu
 if (!defined('APP_PATH')) {
-    define('APP_PATH', __DIR__);
+    define('APP_PATH', dirname(__DIR__));
 }
 
 require_once __DIR__ . '/config/config.php';

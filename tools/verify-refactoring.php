@@ -1,6 +1,6 @@
 <?php
 // Final comprehensive test
-define('APP_PATH', __DIR__);
+define('APP_PATH', dirname(__DIR__));
 $errors = [];
 
 try {

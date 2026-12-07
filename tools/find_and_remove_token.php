@@ -1,5 +1,5 @@
 <?php
-define('APP_PATH', __DIR__);
+define('APP_PATH', dirname(__DIR__));
 require 'config/config_mysql.php';
 
 try {

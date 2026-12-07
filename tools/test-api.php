@@ -8,7 +8,7 @@ $_GET['token'] = 'test';
 $_SERVER['REQUEST_METHOD'] = 'GET';
 
 // Mock the needed globals
-define('APP_PATH', __DIR__);
+define('APP_PATH', dirname(__DIR__));
 define('ROLE_ADMIN', 1);
 
 try {

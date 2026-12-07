@@ -8,7 +8,7 @@
  *   - Jika tidak ditemukan: [[*Nginx]] (pending reference)
  */
 
-define('APP_PATH', __DIR__);
+define('APP_PATH', dirname(__DIR__));
 require 'config/config.php';
 
 try {

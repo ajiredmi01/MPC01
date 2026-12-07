@@ -61,7 +61,25 @@ $apiToken = isset($_SESSION['_user']['token_api']) ? $_SESSION['_user']['token_a
 define('API_TOKEN', $apiToken);
 
 // PUBLIC API TOKEN untuk komentar artikel (tanpa autentikasi)
-define('PUBLIC_API_TOKEN', 'pub_' . md5('mpc1_public_comments_' . date('Y-m-d')));
+// Prioritas: environment variable -> file persist di storage -> generate acak
+function publicApiToken(): string {
+    $envToken = getenv('PUBLIC_API_TOKEN');
+    if ($envToken !== false && preg_match('/^[a-f0-9]{64}$/', $envToken)) {
+        return $envToken;
+    }
+    $tokenFile = APP_PATH . '/storage/temp/public_api_token.txt';
+    $existing = @file_get_contents($tokenFile);
+    if (is_string($existing) && preg_match('/^[a-f0-9]{64}$/', trim($existing))) {
+        return trim($existing);
+    }
+    $token = bin2hex(random_bytes(32));
+    if (!is_dir(dirname($tokenFile))) {
+        @mkdir(dirname($tokenFile), 0755, true);
+    }
+    @file_put_contents($tokenFile, $token);
+    return $token;
+}
+define('PUBLIC_API_TOKEN', publicApiToken());
 
 define('DB_PATH_USERS', APP_PATH . '/storage/database/users.db');
 define('DB_PATH_ARTICLES', APP_PATH . '/storage/database/articles.db');

@@ -1,6 +1,6 @@
 <?php
 // debug_login.php (di root MPC1)
-define('APP_PATH', dirname(__DIR__));
+define('APP_PATH', dirname(__DIR__, 2));
 require_once APP_PATH . '/config/config.php';
 session_start();
 

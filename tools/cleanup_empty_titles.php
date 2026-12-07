@@ -4,7 +4,7 @@
  */
 
 // Define APP_PATH first
-define('APP_PATH', __DIR__);
+define('APP_PATH', dirname(__DIR__));
 
 require_once 'config/config.php';
 require_once 'app/services/ArticleService.php';

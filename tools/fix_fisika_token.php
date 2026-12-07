@@ -4,7 +4,7 @@
  * Remove: ::fisterintu-95729 from the end of "(Uraian)"
  */
 
-define('APP_PATH', __DIR__);
+define('APP_PATH', dirname(__DIR__));
 require 'config/config.php';
 
 try {

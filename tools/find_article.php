@@ -1,6 +1,6 @@
 <?php
 // find_article.php
-if (!defined('APP_PATH')) define('APP_PATH', __DIR__);
+if (!defined('APP_PATH')) define('APP_PATH', dirname(__DIR__));
 $_SERVER['SERVER_NAME'] = 'localhost';
 $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
 require 'config/config.php';

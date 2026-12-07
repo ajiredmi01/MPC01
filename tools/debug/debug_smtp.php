@@ -1,6 +1,6 @@
 <?php
 // debug_smtp.php
-define('APP_PATH', dirname(__DIR__));
+define('APP_PATH', dirname(__DIR__, 2));
 
 require_once APP_PATH . '/config/config.php';
 require_once APP_PATH . '/app/services/EmailService.php';

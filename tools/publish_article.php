@@ -2,7 +2,7 @@
 // publish_article.php - Publikasikan artikel Login via Email
 
 if (!defined('APP_PATH')) {
-    define('APP_PATH', __DIR__);
+    define('APP_PATH', dirname(__DIR__));
 }
 
 // Set environment variables

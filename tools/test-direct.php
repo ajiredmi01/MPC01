@@ -1,6 +1,6 @@
 <?php
 // Direct test of the API
-define('APP_PATH', __DIR__);
+define('APP_PATH', dirname(__DIR__));
 
 try {
     echo "Loading config...";

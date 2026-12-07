@@ -3,7 +3,7 @@
  * Test script untuk memverifikasi fitur "Artikel Terkait"
  */
 
-define('APP_PATH', 'D:/_titip_pa_kaji/UwAmp/www/MPC1');
+define('APP_PATH', dirname(__DIR__));
 require_once APP_PATH . '/config/config.php';
 require_once APP_PATH . '/config/config_mysql.php';
 require_once APP_PATH . '/app/helpers_related_articles.php';
