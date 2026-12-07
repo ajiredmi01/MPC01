@@ -35,7 +35,17 @@ function initMarkdownToolbar(textareaId, previewId, scopeId) {
 		</div>
 	</div>`;
 
-	// $textarea.before(toolbarHtml);
+	const $toolbar = $(toolbarHtml);
+
+	// Render toolbar via JS: taruh di .markdown-toolbar-container dalam scope
+	// (mis. header modal) supaya tetap muncul meski require PHP tidak tereksekusi.
+	// Kalau container tidak ada, taruh di atas textarea.
+	const $container = $scope.find('.markdown-toolbar-container').first();
+	if ($container.length) {
+		$container.empty().append($toolbar);
+	} else {
+		$textarea.before($toolbar);
+	}
 
 	function insertAtCursor(text) {
 		const el = $textarea[0];
@@ -100,7 +110,9 @@ function initMarkdownToolbar(textareaId, previewId, scopeId) {
 		}
 	}
 
-	$scope.on('click', '.markdown-toolbar button', function () {
+	// Klik terikat langsung pada toolbar milik instance ini
+	// (bukan delegasi document) supaya tidak dobel antar modal.
+	$toolbar.on('click', 'button', function () {
 		const format = $(this).data('format');
 		const indent = $(this).data('indent');
 		if (format) applyFormat(format);

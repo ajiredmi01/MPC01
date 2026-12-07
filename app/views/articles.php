@@ -280,7 +280,7 @@ class ArticleView {
 
 									<!-- MARKDOWN TOOLBAR - DI SEBELAH KANAN JUDUL -->
 									<div class="markdown-toolbar-container">
-										<? require APP_PATH .'/app/views/toolbars.php' ?>
+										<?php require APP_PATH .'/app/views/toolbars.php' ?>
 									</div>
 
 									<button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -356,7 +356,7 @@ class ArticleView {
 
 								<!-- MARKDOWN TOOLBAR - SELALU TERLIHAT -->
 								<div class="markdown-toolbar-container mt-2">
-									<? require APP_PATH .'/app/views/toolbars.php' ?>
+									<?php require APP_PATH .'/app/views/toolbars.php' ?>
 								</div>
 							</div>
 							<div class="modal-body">
