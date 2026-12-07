@@ -272,17 +272,18 @@ class ArticleView {
 
 				<!-- Modal Edit -->
 				<div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
-					<div class="modal-dialog modal-dialog-centered">
+					<div class="modal-dialog modal-lg modal-dialog-centered">
 						<div class="modal-content">
-							<div class="modal-header d-flex flex-column">
-								<div class="d-flex justify-content-between align-items-center w-100">
-									<h5 class="modal-title mb-0">Edit Artikel</h5>
-									<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-								</div>
+							<div class="modal-header">
+								<div class="d-flex flex-wrap align-items-center w-100 gap-2">
+									<h5 class="modal-title mb-0 text-nowrap">Edit Artikel</h5>
 
-								<!-- MARKDOWN TOOLBAR - SELALU TERLIHAT -->
-								<div class="markdown-toolbar-container mt-2">
-									<? require APP_PATH .'/app/views/toolbars.php' ?>
+									<!-- MARKDOWN TOOLBAR - DI SEBELAH KANAN JUDUL -->
+									<div class="markdown-toolbar-container">
+										<? require APP_PATH .'/app/views/toolbars.php' ?>
+									</div>
+
+									<button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="Close"></button>
 								</div>
 							</div>
 							<div class="modal-body">
