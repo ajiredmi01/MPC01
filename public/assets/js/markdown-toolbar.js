@@ -3,9 +3,12 @@
  * FIX: No more → arrow that breaks JS regex!
  */
 
-function initMarkdownToolbar(textareaId, previewId) {
+function initMarkdownToolbar(textareaId, previewId, scopeId) {
 	const $textarea = $(textareaId);
 	if (!$textarea.length) return;
+
+	// Scope klik toolbar: hanya toolbar di container ini yang mengubah textarea ini
+	const $scope = scopeId ? $(scopeId) : $(document);
 
 	const toolbarHtml = `
 	<div class="markdown-toolbar btn-toolbar mb-2" role="toolbar">
@@ -97,7 +100,7 @@ function initMarkdownToolbar(textareaId, previewId) {
 		}
 	}
 
-	$(document).on('click', '.markdown-toolbar button', function () {
+	$scope.on('click', '.markdown-toolbar button', function () {
 		const format = $(this).data('format');
 		const indent = $(this).data('indent');
 		if (format) applyFormat(format);
@@ -140,6 +143,6 @@ function initMarkdownToolbar(textareaId, previewId) {
 }
 
 $(document).ready(function () {
-	initMarkdownToolbar('#addContent', '#addContent-preview');
-	initMarkdownToolbar('#editContent', '#editContent-preview');
+	initMarkdownToolbar('#addContent', '#addContent-preview', '#createModal');
+	initMarkdownToolbar('#editContent', '#editContent-preview', '#editModal');
 });
