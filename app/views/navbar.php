@@ -20,13 +20,13 @@ $seconds = $remaining % 60;
 			</ul>
 			<?php if ($user): ?>
 				<div class="dropdown">
-					<a class="btn btn-outline-light dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+					<a class="btn btn-outline-light dropdown-toggle" id="userMenuToggle" href="#" role="button">
 						<i class="bi bi-person-circle"></i> <?= htmlspecialchars($user['user_name']) ?>
 						<?php if ($remaining > 0): ?>
 							<small class="text-warning">(<span id="sessionTimer" data-remaining="<?= $remaining ?>"><?= $minutes ?>m <?= $seconds ?>s</span>)</small>
 						<?php endif; ?>
 					</a>
-					<ul class="dropdown-menu dropdown-menu-end">
+					<ul class="dropdown-menu dropdown-menu-end" id="userMenu">
 						<li><a class="dropdown-item" href="<?= BASE_URL ?>profile">
 							<i class="bi bi-person"></i> Profil
 						</a></li>
@@ -75,7 +75,24 @@ $seconds = $remaining % 60;
 	</div>
 </nav>
 <style>
-.dropdown-menu.show {
+.dropdown-menu.force-open {
 	display: block !important;
 }
 </style>
+<script>
+(function () {
+	var toggle = document.getElementById('userMenuToggle');
+	var menu = document.getElementById('userMenu');
+	if (!toggle || !menu) return;
+	toggle.addEventListener('click', function (e) {
+		e.preventDefault();
+		e.stopPropagation();
+		menu.classList.toggle('force-open');
+	});
+	document.addEventListener('click', function (e) {
+		if (!menu.contains(e.target) && !toggle.contains(e.target)) {
+			menu.classList.remove('force-open');
+		}
+	});
+})();
+</script>
