@@ -96,20 +96,62 @@ $(document).ready(function () {
 				}
 			}, 100);
 
-			scrollCurrentLineToTop();
+			scrollPreviewToCaret();
 		}
 
-		function scrollCurrentLineToTop() {
-			const cursorPos = $textarea[0].selectionStart;
-			const textBefore = $textarea.val().substring(0, cursorPos);
-			const currentLineIndex = textBefore.split('\n').length - 1;
+		// Samakan teks untuk pencocokan heading source vs preview
+		function normalizeHeading(s) {
+			return (s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+		}
 
-			const $lines = $preview.find('.line');
-			const $target = $lines.eq(currentLineIndex);
+		// Scroll preview: heading bagian tempat kursor berada tampil di paling atas.
+		// Pemetaan pakai heading (bukan index .line) karena satu blok preview
+		// bisa berasal dari banyak baris source, dan jalur renderDetailMarkdown
+		// tidak menghasilkan .line sama sekali.
+		function scrollPreviewToCaret() {
+			const text = $textarea.val() || '';
+			const caretLine = text.substring(0, $textarea[0].selectionStart).split('\n').length - 1;
 
-			if ($target.length) {
-				$preview[0].scrollTop = $target[0].offsetTop;
+			// Semua heading di source + urutan kemunculan teks yang sama
+			const lines = text.split('\n');
+			const seen = {};
+			const headings = [];
+			lines.forEach((line, i) => {
+				const m = line.match(/^\s{0,3}(#{1,6})\s+(.*)$/);
+				if (!m) return;
+				const norm = normalizeHeading(m[2]);
+				if (!norm) return;
+				seen[norm] = (seen[norm] || 0) + 1;
+				headings.push({ line: i, norm, occ: seen[norm] });
+			});
+
+			// Heading terdekat di atas (atau tepat di) baris kursor
+			const current = headings.filter(h => h.line <= caretLine).pop();
+			if (!current) {
+				$preview[0].scrollTop = 0;
+				return;
 			}
+
+			// Heading ke-N dengan teks sama di preview (aman utk heading duplikat)
+			let n = 0;
+			let $target = null;
+			$preview.find('h1,h2,h3,h4,h5,h6').each(function () {
+				if (normalizeHeading($(this).text()) === current.norm) {
+					n++;
+					if (n === current.occ) {
+						$target = $(this);
+						return false;
+					}
+				}
+			});
+			if (!$target || !$target.length) return;
+
+			// Geser preview sehingga atas elemen target = atas panel preview
+			const pv = $preview[0];
+			const delta = $target[0].getBoundingClientRect().top - pv.getBoundingClientRect().top;
+			scrolling = true;
+			pv.scrollTop += delta;
+			setTimeout(() => { scrolling = false; }, 50);
 		}
 
 		let timer;
@@ -119,6 +161,9 @@ $(document).ready(function () {
 		}
 
 		$textarea.off('.markdown').on('input.markdown keyup.markdown click.markdown focus.markdown', updatePreview);
+
+		// Gerakan kursor (klik/panah) langsung sinkron tanpa render ulang
+		$textarea.off('keyup.caret click.caret').on('keyup.caret click.caret', scrollPreviewToCaret);
 
 		// Scroll sync dua arah
 		let scrolling = false;
