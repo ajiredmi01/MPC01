@@ -158,7 +158,10 @@ $(document).ready(function () {
 		// Baris `line` (di dalam blok) tampil di paling atas preview.
 		// Blok render mengalir (satu <p> utk banyak baris source), jadi posisi
 		// baris di dalam blok dipetakan proporsional ke tinggi blok.
-		function scrollPreviewToLine(line) {
+		// fracInLine: posisi baris VISUAL di dalam baris source yang ter-wrap
+		// (0 = awal baris, 0.5 = tengah, dst) supaya baris yang melipat tetap
+		// presisi per baris visual.
+		function scrollPreviewToLine(line, fracInLine) {
 			const map = getLineMap();
 			if (!map.length) return;
 			let target = map[0];
@@ -172,7 +175,7 @@ $(document).ready(function () {
 			const elTop = rect.top - pv.getBoundingClientRect().top + pv.scrollTop;
 			const elHeight = rect.height || 0;
 			const span = target.end - target.start + 1;
-			const frac = span > 1 ? Math.min(0.99, Math.max(0, (line - target.start) / span)) : 0;
+			const frac = Math.min(0.99, Math.max(0, (line - target.start + (fracInLine || 0)) / span));
 
 			scrolling = true;
 			pv.scrollTop = Math.max(0, elTop + frac * elHeight);
@@ -233,7 +236,10 @@ $(document).ready(function () {
 			const map = [];
 			for (let i = 0; i < starts.length; i++) {
 				const next = i + 1 < starts.length ? starts[i + 1] : starts[i] + 1;
-				for (let r = starts[i]; r < Math.max(next, starts[i] + 1); r++) map.push(i);
+				const rows = Math.max(next, starts[i] + 1) - starts[i];
+				for (let r = starts[i]; r < Math.max(next, starts[i] + 1); r++) {
+					map.push({ line: i, frac: rows > 1 ? (r - starts[i]) / rows : 0 });
+				}
 			}
 			visualMap = map;
 			visualMapText = text;
@@ -258,11 +264,13 @@ $(document).ready(function () {
 			const visualRow = Math.max(0, Math.floor(y / lh));
 
 			const vmap = getVisualMap();
-			let line = visualRow;
+			let line = visualRow, fracInLine = 0;
 			if (vmap && vmap.length) {
-				line = vmap[Math.min(visualRow, vmap.length - 1)];
+				const m = vmap[Math.min(visualRow, vmap.length - 1)];
+				line = m.line;
+				fracInLine = m.frac;
 			}
-			scrollPreviewToLine(line);
+			scrollPreviewToLine(line, fracInLine);
 		}
 
 		let timer;
@@ -278,6 +286,9 @@ $(document).ready(function () {
 
 		// POINTER mouse di atas editor → preview mengikuti
 		$textarea.off('mousemove.pointer').on('mousemove.pointer', syncPreviewToPointer);
+
+		// Lebar berubah (resize/layar) → peta baris visual tidak valid lagi
+		$(window).off('resize.vmap').on('resize.vmap', function () { visualMap = null; });
 
 		// Scroll sync dua arah
 		let scrolling = false;
