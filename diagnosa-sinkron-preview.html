@@ -750,10 +750,18 @@ const CONTENT = [
   '## WEBSOCKET DASAR', '',
   'Penjelasan websocket di sini.', '',
   longPara, '',
-  '[[WebSocket (RFC 6455)::webouaeiou-abb89]] memungkinkan pertukaran data dua arah secara simultan.', '',
+  '[[WebSocket (RFC 6455)::webouaeiou-abb89]] memungkinkan pertukaran data dua arah secara simultan.', ''
+].concat((function () {
+  const f = [];
+  for (let i = 1; i <= 12; i++) {
+    f.push('## SEKSI PENGISI ' + i, '',
+      'Paragraf pengisi nomor ' + i + '. ' + 'Konten pengisi sengaja dibuat panjang agar tinggi preview jauh melebihi jendela sehingga pengujian scroll menjadi bermakna dan scrollTop bisa bernilai besar. '.repeat(2), '');
+  }
+  return f;
+})()).concat([
   '## PENUTUP', '',
   'teks penutup.'
-].join('\n');
+]).join('\n');
 const LINES = CONTENT.split('\n');
 
 function log(msg, cls) {
@@ -870,7 +878,7 @@ function runDiag() {
     const idxOf = pre => LINES.findIndex(l => l.startsWith(pre) || l.includes(pre));
     test('hover "Pada bagian..." (awal baris)', idxOf('Pada bagian'), 'Pada bagian ini');
     setTimeout(() => test('hover "## PENUTUP"', idxOf('## PENUTUP'), 'PENUTUP'), 500);
-    setTimeout(() => test('hover baris wiki-link', idxOf('[[WebSocket'), 'memungkinkan pertukaran'), 1000);
+    setTimeout(() => test('hover baris wiki-link', idxOf('[[WebSocket'), 'WebSocket (RFC 6455)'), 1000);
     setTimeout(() => test('hover baris visual ke-2 paragraf panjang', idxOf('Pada bagian'), 'Pada bagian ini', 0.05, 1), 1500);
     // 3b: jalur CARET (klik) — mem-bypass peta pointer; memisahkan masalah handler mouse vs scroll
     setTimeout(function () {
