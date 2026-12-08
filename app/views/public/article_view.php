@@ -38,6 +38,28 @@ $htmlContent = str_replace('<a ', '<a class="text-primary fw-medium" ', $htmlCon
     <link href="<?= ASSETS_URL ?>css/related-articles.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <!-- KaTeX + Auto Render: formula matematika pada konten artikel -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/contrib/auto-render.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            var target = document.querySelector(".article-content");
+            if (typeof renderMathInElement === "function" && target) {
+                renderMathInElement(target, {
+                    delimiters: [
+                        {left: "$$", right: "$$", display: true},
+                        {left: "\\[", right: "\\]", display: true},
+                        {left: "\\(", right: "\\)", display: false}
+                    ],
+                    throwOnError: false,
+                    errorColor: "#cc0000",
+                    strict: false
+                });
+            }
+        });
+    </script>
 </head>
 <body class="bg-light">
 
