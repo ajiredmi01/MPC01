@@ -120,20 +120,29 @@ $(document).ready(function () {
 				let start = -1;
 				if (first) {
 					for (let l = cursor; l < normLines.length; l++) {
-						const nl = normLines[l];
-						if (!nl) continue;
-						// Arah kedua harus prefix (posisi 0) — substring di tengah
-						// bikin blok "teks penutup." salah cocok ke baris "## PENUTUP"
-						if (nl.indexOf(first) !== -1 || (nl.length > 2 && first.indexOf(nl) === 0)) {
+						if (!normLines[l]) continue;
+						// Gabungkan hingga 3 baris source dari l — paragraf bisa melipat
+						// beberapa baris. Blok lanjutan ("Baris lanjutan...") tidak lagi
+						// salah cocok ke baris awal paragraf sebelumnya.
+						let cum = '';
+						for (let k = l; k < Math.min(l + 3, normLines.length); k++) cum += normLines[k];
+						if (cum.indexOf(first) === 0 || (first.length > cum.length && first.indexOf(cum) === 0)) {
 							start = l;
 							break;
 						}
 					}
 				}
 				if (start === -1) start = cursor;
-				map.push({ start: start, el: el });
+				map.push({ start: start, end: start, el: el });
 				cursor = start;
 			});
+
+			// Baris akhir tiap blok: sebelum blok berikutnya, buang baris kosong ekor
+			for (let i = 0; i < map.length; i++) {
+				let end = (i + 1 < map.length ? map[i + 1].start - 1 : normLines.length - 1);
+				while (end > map[i].start && !normLines[end]) end--;
+				map[i].end = Math.max(end, map[i].start);
+			}
 			return map;
 		}
 
@@ -146,16 +155,9 @@ $(document).ready(function () {
 			return lineMap;
 		}
 
-		// Geser preview sehingga atas elemen target = atas panel preview
-		function scrollToBlock(el) {
-			const pv = $preview[0];
-			const delta = el.getBoundingClientRect().top - pv.getBoundingClientRect().top;
-			scrolling = true;
-			pv.scrollTop += delta;
-			setTimeout(() => { scrolling = false; }, 50);
-		}
-
-		// Blok yang memuat baris `line` tampil di paling atas preview
+		// Baris `line` (di dalam blok) tampil di paling atas preview.
+		// Blok render mengalir (satu <p> utk banyak baris source), jadi posisi
+		// baris di dalam blok dipetakan proporsional ke tinggi blok.
 		function scrollPreviewToLine(line) {
 			const map = getLineMap();
 			if (!map.length) return;
@@ -164,7 +166,17 @@ $(document).ready(function () {
 				if (map[i].start <= line) target = map[i];
 				else break;
 			}
-			scrollToBlock(target.el);
+
+			const pv = $preview[0];
+			const rect = target.el.getBoundingClientRect();
+			const elTop = rect.top - pv.getBoundingClientRect().top + pv.scrollTop;
+			const elHeight = rect.height || 0;
+			const span = target.end - target.start + 1;
+			const frac = span > 1 ? Math.min(0.99, Math.max(0, (line - target.start) / span)) : 0;
+
+			scrolling = true;
+			pv.scrollTop = Math.max(0, elTop + frac * elHeight);
+			setTimeout(() => { scrolling = false; }, 50);
 		}
 
 		// Sinkron dari kursor ketik (klik/panah)
@@ -173,8 +185,63 @@ $(document).ready(function () {
 			scrollPreviewToLine(line);
 		}
 
-		// Sinkron dari POINTER mouse di atas editor: blok yang berada di bawah
-		// pointer ditampilkan di paling atas preview
+		// Peta baris VISUAL textarea -> baris source.
+		// Textarea soft-wrap: satu baris source panjang bisa menjadi beberapa
+		// baris visual, jadi Y pointer tidak bisa dibagi line-height langsung
+		// (meleset kumulatif). Ukur pakai mirror tersembunyi ber-style sama.
+		let visualMap = null;
+		let visualMapText = null;
+
+		function getVisualMap() {
+			const text = $textarea.val() || '';
+			if (visualMap && visualMapText === text) return visualMap;
+
+			const ta = $textarea[0];
+			const cs = window.getComputedStyle(ta);
+			const lh = parseFloat(cs.lineHeight);
+			if (isNaN(lh) || lh <= 0) return null;
+			const width = ta.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)
+				- (parseFloat(cs.borderLeftWidth) || 0) - (parseFloat(cs.borderRightWidth) || 0);
+			if (!isFinite(width) || width <= 0) return null;
+
+			const mirror = document.createElement('div');
+			mirror.style.cssText = 'position:absolute;top:-9999px;left:-9999px;visibility:hidden;white-space:pre-wrap;overflow-wrap:break-word;';
+			mirror.style.font = cs.font;
+			mirror.style.fontSize = cs.fontSize;
+			mirror.style.fontFamily = cs.fontFamily;
+			mirror.style.lineHeight = cs.lineHeight;
+			mirror.style.letterSpacing = cs.letterSpacing;
+			mirror.style.width = width + 'px';
+
+			const srcLines = text.split('\n');
+			const spans = [];
+			for (let i = 0; i < srcLines.length; i++) {
+				const s = document.createElement('span');
+				s.textContent = srcLines[i] === '' ? ' ' : srcLines[i];
+				mirror.appendChild(s);
+				spans.push(s);
+				if (i < srcLines.length - 1) mirror.appendChild(document.createTextNode('\n'));
+			}
+			document.body.appendChild(mirror);
+
+			const starts = spans.map(s => Math.round(s.offsetTop / lh));
+			document.body.removeChild(mirror);
+
+			// Tanpa layout (mis. lingkungan uji) -> tidak ada peta, pakai fallback
+			if (starts.length > 1 && starts.every(v => v === 0)) return null;
+
+			const map = [];
+			for (let i = 0; i < starts.length; i++) {
+				const next = i + 1 < starts.length ? starts[i + 1] : starts[i] + 1;
+				for (let r = starts[i]; r < Math.max(next, starts[i] + 1); r++) map.push(i);
+			}
+			visualMap = map;
+			visualMapText = text;
+			return map;
+		}
+
+		// Sinkron dari POINTER mouse di atas editor: baris yang berada di bawah
+		// pointer tampil di paling atas preview
 		let lastPointerSync = 0;
 		function syncPreviewToPointer(e) {
 			const now = Date.now();
@@ -188,7 +255,13 @@ $(document).ready(function () {
 			const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.borderTopWidth) || 0);
 			const rect = ta.getBoundingClientRect();
 			const y = e.clientY - rect.top + ta.scrollTop - pad;
-			const line = Math.max(0, Math.floor(y / lh));
+			const visualRow = Math.max(0, Math.floor(y / lh));
+
+			const vmap = getVisualMap();
+			let line = visualRow;
+			if (vmap && vmap.length) {
+				line = vmap[Math.min(visualRow, vmap.length - 1)];
+			}
 			scrollPreviewToLine(line);
 		}
 
