@@ -58,8 +58,14 @@ window.addEventListener('load', function () {
   const ta = document.getElementById('editContent');
   const preview = document.getElementById('editContent-preview');
 
+  if (typeof window.initMarkdownSplit !== 'function') {
+    log('markdown-editor.js tidak termuat — cek path/Console (F12)', 'fail');
+    return;
+  }
+
   ta.value = CONTENT;
-  ta.dispatchEvent(new Event('input', { bubbles: true }));
+  // WAJIB: init dipanggil eksplisit (di aplikasi asli dipanggil saat modal dibuka)
+  window.initMarkdownSplit('#editContent', '#editContent-preview');
 
   setTimeout(function () {
     log('--- LANGKAH OTOMATIS ---', 'info');
@@ -73,12 +79,35 @@ window.addEventListener('load', function () {
     const lh = parseFloat(cs.lineHeight);
     log('2. lineHeight textarea = ' + cs.lineHeight + ' (' + (lh > 0 ? 'OK' : 'GAGAL') + '), clientWidth = ' + ta.clientWidth, lh > 0 ? 'ok' : 'fail');
 
-    // Langkah 3: hover baris "Pada bagian..." -> preview harus menggulir ke teks itu
-    const rowOf = name => {
-      let row = 0;
-      for (const l of LINES) { if (l.startsWith(name)) return row; row += Math.max(1, Math.ceil((l.length || 1) / Math.max(20, Math.floor(ta.clientWidth / 8.4)))); }
-      return row;
-    };
+    // Baris VISUAL presisi utk baris source ke-i — ukur pakai mirror
+    // (teknik sama dengan getVisualMap di aplikasi), bukan perkiraan.
+    const rows = (function () {
+      const mirror = document.createElement('div');
+      mirror.style.cssText = 'position:absolute;top:-9999px;left:-9999px;visibility:hidden;white-space:pre-wrap;overflow-wrap:break-word;';
+      mirror.style.font = cs.font;
+      mirror.style.fontSize = cs.fontSize;
+      mirror.style.fontFamily = cs.fontFamily;
+      mirror.style.lineHeight = cs.lineHeight;
+      mirror.style.width = (ta.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) + 'px';
+      const src = CONTENT.split('\n');
+      const spans = [];
+      for (let i = 0; i < src.length; i++) {
+        const s = document.createElement('span');
+        s.textContent = src[i] === '' ? ' ' : src[i];
+        mirror.appendChild(s); spans.push(s);
+        if (i < src.length - 1) mirror.appendChild(document.createTextNode('\n'));
+      }
+      document.body.appendChild(mirror);
+      const starts = spans.map(s => Math.round(s.offsetTop / lh));
+      document.body.removeChild(mirror);
+      const out = [];
+      for (let i = 0; i < starts.length; i++) {
+        const next = i + 1 < starts.length ? starts[i + 1] : starts[i] + 1;
+        for (let r = starts[i]; r < Math.max(next, starts[i] + 1); r++) out.push(i);
+      }
+      return out; // out[barisVisual] = indexBarisSource
+    })();
+    const visualRowOfSource = idx => rows.indexOf(idx);
     function hoverRow(r) {
       const rect = ta.getBoundingClientRect();
       ta.dispatchEvent(new MouseEvent('mousemove', {
@@ -94,21 +123,35 @@ window.addEventListener('load', function () {
       }
       return '(tidak ada blok terlihat)';
     }
-    function test(name, row, expectPrefix) {
+    function test(name, srcIdx, expectPrefix, minFrac, rowOffset) {
       preview.scrollTop = 0;
-      hoverRow(row);
+      hoverRow(visualRowOfSource(srcIdx) + (rowOffset || 0));
       setTimeout(function () {
         const vis = firstVisibleText();
-        const pass = vis.toLowerCase().replace(/[^a-z0-9]/g, '').indexOf(expectPrefix.toLowerCase().replace(/[^a-z0-9]/g, '')) === 0;
-        log('3. ' + name + ': teks paling atas preview = "' + vis + '" → ' + (pass ? 'OK' : 'GAGAL, harus diawali "' + expectPrefix + '"'), pass ? 'ok' : 'fail');
+        let pass = vis.toLowerCase().replace(/[^a-z0-9]/g, '').indexOf(expectPrefix.toLowerCase().replace(/[^a-z0-9]/g, '')) === 0;
+        let extra = '';
+        if (pass && minFrac) {
+          const pvTop = preview.getBoundingClientRect().top;
+          for (const el of preview.children) {
+            const r = el.getBoundingClientRect();
+            if (r.top <= pvTop + 5 && r.bottom > pvTop + 5) {
+              const frac = r.height > 0 ? (pvTop - r.top) / r.height : 0;
+              pass = frac >= minFrac;
+              extra = ' (masuk blok ' + Math.round(frac * 100) + '%)';
+              break;
+            }
+          }
+        }
+        log('3. ' + name + ': teks paling atas = "' + vis.slice(0, 30) + '"' + extra + ' → ' + (pass ? 'OK' : 'GAGAL, harus diawali "' + expectPrefix + '"' + (minFrac ? ' dan sudah masuk ke dalam blok' : '')), pass ? 'ok' : 'fail');
       }, 350);
     }
-    test('hover "Pada bagian..."', rowOf('Pada bagian'), 'Pada bagian ini');
-    setTimeout(() => test('hover "## PENUTUP"', rowOf('## PENUTUP'), 'PENUTUP'), 500);
-    setTimeout(() => test('hover baris wiki-link', rowOf('[[WebSocket'), 'memungkinkan pertukaran'), 1000);
-    setTimeout(() => test('hover tengah paragraf panjang (baris visual ke-3)', rowOf('Pada bagian') + 2, 'duplex'), 1500);
+    const idxOf = pre => LINES.findIndex(l => l.startsWith(pre) || l.includes(pre));
+    test('hover "Pada bagian..." (awal baris)', idxOf('Pada bagian'), 'Pada bagian ini');
+    setTimeout(() => test('hover "## PENUTUP"', idxOf('## PENUTUP'), 'PENUTUP'), 500);
+    setTimeout(() => test('hover baris wiki-link', idxOf('[[WebSocket'), 'memungkinkan pertukaran'), 1000);
+    setTimeout(() => test('hover baris visual ke-2 paragraf panjang', idxOf('Pada bagian'), 'Pada bagian ini', 0.05, 1), 1500);
     setTimeout(() => {
-      log('--- SELESAI. Kalau ada yang GAGAL, screenshot kotak hijau/merah ini. ---', 'info');
+      log('--- SELESAI. Kalau ada yang GAGAL, screenshot kotak ini. ---', 'info');
       log('Sekarang coba hover manual di editor — preview harus mengikuti.', 'info');
     }, 2100);
   }, 400);
