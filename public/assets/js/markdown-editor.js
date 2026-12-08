@@ -99,59 +99,97 @@ $(document).ready(function () {
 			scrollPreviewToCaret();
 		}
 
-		// Samakan teks untuk pencocokan heading source vs preview
+		// Normalisasi teks untuk pencocokan source vs preview
 		function normalizeHeading(s) {
 			return (s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 		}
 
-		// Scroll preview: heading bagian tempat kursor berada tampil di paling atas.
-		// Pemetaan pakai heading (bukan index .line) karena satu blok preview
-		// bisa berasal dari banyak baris source, dan jalur renderDetailMarkdown
-		// tidak menghasilkan .line sama sekali.
-		function scrollPreviewToCaret() {
-			const text = $textarea.val() || '';
-			const caretLine = text.substring(0, $textarea[0].selectionStart).split('\n').length - 1;
+		// Peta blok preview -> baris source (alignment berurutan).
+		// Baris pertama teks tiap blok preview dicocokkan ke baris source;
+		// aman utk paragraf multi-baris, list, tabel, dan wiki-link [[*...]].
+		let lineMap = null;
+		let lineMapHtml = null;
 
-			// Semua heading di source + urutan kemunculan teks yang sama
-			const lines = text.split('\n');
-			const seen = {};
-			const headings = [];
-			lines.forEach((line, i) => {
-				const m = line.match(/^\s{0,3}(#{1,6})\s+(.*)$/);
-				if (!m) return;
-				const norm = normalizeHeading(m[2]);
-				if (!norm) return;
-				seen[norm] = (seen[norm] || 0) + 1;
-				headings.push({ line: i, norm, occ: seen[norm] });
-			});
-
-			// Heading terdekat di atas (atau tepat di) baris kursor
-			const current = headings.filter(h => h.line <= caretLine).pop();
-			if (!current) {
-				$preview[0].scrollTop = 0;
-				return;
-			}
-
-			// Heading ke-N dengan teks sama di preview (aman utk heading duplikat)
-			let n = 0;
-			let $target = null;
-			$preview.find('h1,h2,h3,h4,h5,h6').each(function () {
-				if (normalizeHeading($(this).text()) === current.norm) {
-					n++;
-					if (n === current.occ) {
-						$target = $(this);
-						return false;
+		function buildLineMap() {
+			const normLines = ($textarea.val() || '').split('\n').map(normalizeHeading);
+			const map = [];
+			let cursor = 0;
+			$preview.children().each(function () {
+				const el = this;
+				const first = normalizeHeading((el.textContent || '').trim().split('\n')[0].slice(0, 60));
+				let start = -1;
+				if (first) {
+					for (let l = cursor; l < normLines.length; l++) {
+						const nl = normLines[l];
+						if (!nl) continue;
+						// Arah kedua harus prefix (posisi 0) — substring di tengah
+						// bikin blok "teks penutup." salah cocok ke baris "## PENUTUP"
+						if (nl.indexOf(first) !== -1 || (nl.length > 2 && first.indexOf(nl) === 0)) {
+							start = l;
+							break;
+						}
 					}
 				}
+				if (start === -1) start = cursor;
+				map.push({ start: start, el: el });
+				cursor = start;
 			});
-			if (!$target || !$target.length) return;
+			return map;
+		}
 
-			// Geser preview sehingga atas elemen target = atas panel preview
+		function getLineMap() {
+			const html = $preview.html();
+			if (!lineMap || lineMapHtml !== html) {
+				lineMap = buildLineMap();
+				lineMapHtml = html;
+			}
+			return lineMap;
+		}
+
+		// Geser preview sehingga atas elemen target = atas panel preview
+		function scrollToBlock(el) {
 			const pv = $preview[0];
-			const delta = $target[0].getBoundingClientRect().top - pv.getBoundingClientRect().top;
+			const delta = el.getBoundingClientRect().top - pv.getBoundingClientRect().top;
 			scrolling = true;
 			pv.scrollTop += delta;
 			setTimeout(() => { scrolling = false; }, 50);
+		}
+
+		// Blok yang memuat baris `line` tampil di paling atas preview
+		function scrollPreviewToLine(line) {
+			const map = getLineMap();
+			if (!map.length) return;
+			let target = map[0];
+			for (let i = 0; i < map.length; i++) {
+				if (map[i].start <= line) target = map[i];
+				else break;
+			}
+			scrollToBlock(target.el);
+		}
+
+		// Sinkron dari kursor ketik (klik/panah)
+		function scrollPreviewToCaret() {
+			const line = ($textarea.val().substring(0, $textarea[0].selectionStart)).split('\n').length - 1;
+			scrollPreviewToLine(line);
+		}
+
+		// Sinkron dari POINTER mouse di atas editor: blok yang berada di bawah
+		// pointer ditampilkan di paling atas preview
+		let lastPointerSync = 0;
+		function syncPreviewToPointer(e) {
+			const now = Date.now();
+			if (now - lastPointerSync < 100) return;
+			lastPointerSync = now;
+
+			const ta = $textarea[0];
+			const cs = window.getComputedStyle(ta);
+			let lh = parseFloat(cs.lineHeight);
+			if (isNaN(lh)) lh = (parseFloat(cs.fontSize) || 16) * 1.5;
+			const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.borderTopWidth) || 0);
+			const rect = ta.getBoundingClientRect();
+			const y = e.clientY - rect.top + ta.scrollTop - pad;
+			const line = Math.max(0, Math.floor(y / lh));
+			scrollPreviewToLine(line);
 		}
 
 		let timer;
@@ -164,6 +202,9 @@ $(document).ready(function () {
 
 		// Gerakan kursor (klik/panah) langsung sinkron tanpa render ulang
 		$textarea.off('keyup.caret click.caret').on('keyup.caret click.caret', scrollPreviewToCaret);
+
+		// POINTER mouse di atas editor → preview mengikuti
+		$textarea.off('mousemove.pointer').on('mousemove.pointer', syncPreviewToPointer);
 
 		// Scroll sync dua arah
 		let scrolling = false;
