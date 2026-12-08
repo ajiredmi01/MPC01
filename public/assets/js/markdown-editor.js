@@ -158,13 +158,77 @@ $(document).ready(function () {
 			return lineMap;
 		}
 
+		// Cari teks (ternormalisasi) di dalam preview; kembalikan posisi teks
+		// yang cocok (client-rect baris teksnya), atau null bila tidak ketemu
+		// atau tidak ada layout (mis. lingkungan uji).
+		function locateTextInPreview(norm) {
+			if (!norm) return null;
+			const children = $preview.children();
+			for (let b = 0; b < children.length; b++) {
+				const el = children[b];
+				const blockNorm = normalizeHeading(el.textContent || '');
+				if (!blockNorm) continue;
+				const idx = blockNorm.indexOf(norm);
+				if (idx === -1) continue;
+				// petakan indeks teks ternormalisasi -> node teks + offset aslinya
+				const walker = document.createTreeWalker(el, 4, null);
+				let node, count = 0, found = null;
+				while ((node = walker.nextNode()) && !found) {
+					const t = node.nodeValue || '';
+					for (let i = 0; i < t.length; i++) {
+						const c = t[i].toLowerCase();
+						if (/[a-z0-9]/.test(c)) {
+							if (count === idx) { found = { node: node, offset: i }; break; }
+							count++;
+						}
+					}
+				}
+				if (!found) continue;
+				try {
+					const r = document.createRange();
+					r.setStart(found.node, found.offset);
+					r.setEnd(found.node, Math.min(found.node.length, found.offset + 1));
+					const rect = r.getBoundingClientRect();
+					if (rect && (rect.height || rect.width)) return rect;
+				} catch (e) { /* tanpa layout -> lanjut ke kandidat berikutnya */ }
+			}
+			return null;
+		}
+
 		// Baris `line` (di dalam blok) tampil di paling atas preview.
-		// Blok render mengalir (satu <p> utk banyak baris source), jadi posisi
-		// baris di dalam blok dipetakan proporsional ke tinggi blok.
+		// Utama: TEKS baris source dicari langsung di preview, lalu layar
+		// menggulung ke posisi teks itu (pendekatan "mencari teks").
 		// fracInLine: posisi baris VISUAL di dalam baris source yang ter-wrap
-		// (0 = awal baris, 0.5 = tengah, dst) supaya baris yang melipat tetap
-		// presisi per baris visual.
+		// (0 = awal baris, 0.5 = tengah, dst) supaya segmen yang di-hover
+		// yang jadi acuan pencarian.
+		// Fallback: peta blok -> baris source, dipetakan proporsional.
 		function scrollPreviewToLine(line, fracInLine) {
+			const pv = $preview[0];
+			const srcLines = ($textarea.val() || '').split('\n');
+			const fracIn = Math.min(0.99, Math.max(0, fracInLine || 0));
+
+			if (line >= 0 && line < srcLines.length) {
+				const raw = srcLines[line].replace(/\[\[([^\]]*?)(?:::[^\]]*)?\]\]/g, '$1');
+				const normFull = normalizeHeading(raw);
+				const candidates = [];
+				const from = Math.floor(fracIn * raw.length);
+				if (from > 0 && normFull) {
+					const normPart = normalizeHeading(raw.slice(from));
+					if (normPart.length >= 8) candidates.push(normPart);
+				}
+				if (normFull) candidates.push(normFull);
+				for (let c = 0; c < candidates.length; c++) {
+					const rect = locateTextInPreview(candidates[c]);
+					if (rect) {
+						const top = rect.top - pv.getBoundingClientRect().top + pv.scrollTop;
+						scrolling = true;
+						pv.scrollTop = Math.max(0, top);
+						setTimeout(() => { scrolling = false; }, 50);
+						return;
+					}
+				}
+			}
+
 			const map = getLineMap();
 			if (!map.length) return;
 			let target = map[0];
@@ -173,12 +237,11 @@ $(document).ready(function () {
 				else break;
 			}
 
-			const pv = $preview[0];
 			const rect = target.el.getBoundingClientRect();
 			const elTop = rect.top - pv.getBoundingClientRect().top + pv.scrollTop;
 			const elHeight = rect.height || 0;
 			const span = target.end - target.start + 1;
-			const frac = Math.min(0.99, Math.max(0, (line - target.start + (fracInLine || 0)) / span));
+			const frac = Math.min(0.99, Math.max(0, (line - target.start + fracIn) / span));
 
 			scrolling = true;
 			pv.scrollTop = Math.max(0, elTop + frac * elHeight);
