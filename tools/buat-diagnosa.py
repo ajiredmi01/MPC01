@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""Membangun diagnosa-sinkron-preview.html yang MANDIRI:
+semua JS (jquery, marked, detail-link, markdown-editor) di-inline,
+sehingga halaman jalan dari lokasi mana pun (file:// tanpa path relatif).
+Jalankan ulang bila JS aplikasi berubah:  python tools/buat-diagnosa.py
+"""
+import os
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, 'diagnosa-sinkron-preview.html')
+
+FILES = [
+    'public/assets/offline/jquery.min.js',
+    'public/assets/offline/marked.min.js',
+    'public/assets/js/detail-link.js',
+    'public/assets/js/markdown-editor.js',
+]
+
+TEMPLATE = """<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Diagnosa Sinkron Preview — MPC01</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 0; background: #eee; }
+.wrap { display: flex; height: 100vh; gap: 10px; padding: 10px; box-sizing: border-box; }
+.panel { width: 50%; display: flex; flex-direction: column; background: #fff; border: 1px solid #ccc; overflow: hidden; }
+.header { background: #343a40; color: #fff; padding: 10px 12px; font-weight: bold; }
+#editContent { flex: 1; resize: none; border: 0; padding: 12px; font-family: monospace; font-size: 16px; line-height: 1.5; outline: none; }
+#editContent-preview { flex: 1; overflow: auto; padding: 12px; background: #f8f9fa; line-height: 1.5; }
+.diag { position: fixed; right: 10px; bottom: 10px; width: 420px; max-height: 45vh; overflow: auto; background: #111; color: #0f0; font: 12px/1.5 monospace; padding: 10px; border-radius: 6px; z-index: 9; }
+.diag b { color: #ff0; }
+.ok { color: #0f0; } .fail { color: #f55; } .info { color: #8cf; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="panel">
+    <div class="header">Editor (textarea + JS asli aplikasi) — hover di sini</div>
+    <textarea id="editContent"></textarea>
+  </div>
+  <div class="panel">
+    <div class="header">Preview</div>
+    <div id="editContent-preview"><em>Preview akan muncul di sini...</em></div>
+  </div>
+</div>
+<div class="diag" id="diag"><b>DIAGNOSA</b></div>
+
+<!--__SCRIPTS__-->
+
+<script>
+window.__JS_ERRORS = [];
+window.addEventListener('error', function (e) {
+  var msg = e.message + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : '');
+  window.__JS_ERRORS.push(msg);
+  try { log('JS ERROR: ' + msg, 'fail'); } catch (err) {}
+});
+
+const longPara = 'Pada bagian ini kita membahas duplex dan komunikasi dua arah sekaligus dengan kalimat yang sangat panjang agar melipat menjadi beberapa baris visual di dalam textarea editor dengan lebar kolom yang terbatas sehingga sinkronisasi per baris bisa diuji dengan sangat akurat.';
+const CONTENT = [
+  '# JUDUL UTAMA', '',
+  'paragraf pembuka singkat.', '',
+  '## WEBSOCKET DASAR', '',
+  'Penjelasan websocket di sini.', '',
+  longPara, '',
+  '[[WebSocket (RFC 6455)::webouaeiou-abb89]] memungkinkan pertukaran data dua arah secara simultan.', '',
+  '## PENUTUP', '',
+  'teks penutup.'
+].join('\\n');
+const LINES = CONTENT.split('\\n');
+
+function log(msg, cls) {
+  const d = document.getElementById('diag');
+  const div = document.createElement('div');
+  div.className = cls || 'info';
+  div.textContent = msg;
+  d.appendChild(div);
+}
+
+function runDiag() {
+  const ta = document.getElementById('editContent');
+  const preview = document.getElementById('editContent-preview');
+
+  ta.value = CONTENT;
+  // WAJIB: init dipanggil eksplisit (di aplikasi asli dipanggil saat modal dibuka)
+  try {
+    window.initMarkdownSplit('#editContent', '#editContent-preview');
+  } catch (e) {
+    log('initMarkdownSplit THROW: ' + e.message, 'fail');
+    return;
+  }
+
+  setTimeout(function () {
+    log('--- LANGKAH OTOMATIS ---', 'info');
+
+    // Langkah 1: render
+    const blocks = preview.children.length;
+    log('1. Render preview: ' + blocks + ' blok. ' + (blocks >= 8 ? 'OK' : 'GAGAL (harus >= 8)'), blocks >= 8 ? 'ok' : 'fail');
+
+    // Langkah 2: dasar pengukuran
+    const cs = getComputedStyle(ta);
+    const lh = parseFloat(cs.lineHeight);
+    log('2. lineHeight textarea = ' + cs.lineHeight + ' (' + (lh > 0 ? 'OK' : 'GAGAL') + '), clientWidth = ' + ta.clientWidth, lh > 0 ? 'ok' : 'fail');
+
+    // Baris VISUAL presisi utk baris source ke-i — ukur pakai mirror
+    // (teknik sama dengan getVisualMap di aplikasi), bukan perkiraan.
+    const rows = (function () {
+      const mirror = document.createElement('div');
+      mirror.style.cssText = 'position:absolute;top:-9999px;left:-9999px;visibility:hidden;white-space:pre-wrap;overflow-wrap:break-word;';
+      mirror.style.font = cs.font;
+      mirror.style.fontSize = cs.fontSize;
+      mirror.style.fontFamily = cs.fontFamily;
+      mirror.style.lineHeight = cs.lineHeight;
+      mirror.style.width = (ta.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) + 'px';
+      const src = CONTENT.split('\\n');
+      const spans = [];
+      for (let i = 0; i < src.length; i++) {
+        const s = document.createElement('span');
+        s.textContent = src[i] === '' ? ' ' : src[i];
+        mirror.appendChild(s); spans.push(s);
+        if (i < src.length - 1) mirror.appendChild(document.createTextNode('\\n'));
+      }
+      document.body.appendChild(mirror);
+      const starts = spans.map(s => Math.round(s.offsetTop / lh));
+      document.body.removeChild(mirror);
+      const out = [];
+      for (let i = 0; i < starts.length; i++) {
+        const next = i + 1 < starts.length ? starts[i + 1] : starts[i] + 1;
+        for (let r = starts[i]; r < Math.max(next, starts[i] + 1); r++) out.push(i);
+      }
+      return out; // out[barisVisual] = indexBarisSource
+    })();
+    const visualRowOfSource = idx => rows.indexOf(idx);
+    log('   peta baris visual: ' + rows.length + ' baris visual utk ' + LINES.length + ' baris source.', 'info');
+
+    function hoverRow(r) {
+      const rect = ta.getBoundingClientRect();
+      ta.dispatchEvent(new MouseEvent('mousemove', {
+        bubbles: true, clientX: rect.left + 40,
+        clientY: rect.top + parseFloat(cs.paddingTop) + r * lh + lh / 2
+      }));
+    }
+    function firstVisibleText() {
+      const pvTop = preview.getBoundingClientRect().top;
+      for (const el of preview.children) {
+        const r = el.getBoundingClientRect();
+        if (r.top <= pvTop + 5 && r.bottom > pvTop + 5) return (el.textContent || '').trim().slice(0, 45);
+      }
+      return '(tidak ada blok terlihat)';
+    }
+    function test(name, srcIdx, expectPrefix, minFrac, rowOffset) {
+      preview.scrollTop = 0;
+      hoverRow(visualRowOfSource(srcIdx) + (rowOffset || 0));
+      setTimeout(function () {
+        const vis = firstVisibleText();
+        let pass = vis.toLowerCase().replace(/[^a-z0-9]/g, '').indexOf(expectPrefix.toLowerCase().replace(/[^a-z0-9]/g, '')) === 0;
+        let extra = '';
+        if (pass && minFrac) {
+          const pvTop = preview.getBoundingClientRect().top;
+          for (const el of preview.children) {
+            const r = el.getBoundingClientRect();
+            if (r.top <= pvTop + 5 && r.bottom > pvTop + 5) {
+              const frac = r.height > 0 ? (pvTop - r.top) / r.height : 0;
+              pass = frac >= minFrac;
+              extra = ' (masuk blok ' + Math.round(frac * 100) + '%)';
+              break;
+            }
+          }
+        }
+        log('3. ' + name + ': teks paling atas = "' + vis.slice(0, 30) + '"' + extra + ' → ' + (pass ? 'OK' : 'GAGAL, harus diawali "' + expectPrefix + '"' + (minFrac ? ' dan sudah masuk ke dalam blok' : '')), pass ? 'ok' : 'fail');
+      }, 350);
+    }
+    const idxOf = pre => LINES.findIndex(l => l.startsWith(pre) || l.includes(pre));
+    test('hover "Pada bagian..." (awal baris)', idxOf('Pada bagian'), 'Pada bagian ini');
+    setTimeout(() => test('hover "## PENUTUP"', idxOf('## PENUTUP'), 'PENUTUP'), 500);
+    setTimeout(() => test('hover baris wiki-link', idxOf('[[WebSocket'), 'memungkinkan pertukaran'), 1000);
+    setTimeout(() => test('hover baris visual ke-2 paragraf panjang', idxOf('Pada bagian'), 'Pada bagian ini', 0.05, 1), 1500);
+    setTimeout(() => {
+      log('--- SELESAI. Kalau ada yang GAGAL, screenshot kotak ini. ---', 'info');
+      log('Sekarang coba hover manual di editor — preview harus mengikuti.', 'info');
+    }, 2100);
+  }, 400);
+}
+
+// $(document).ready di markdown-editor.js bisa ter-eksekusi SETELAH event
+// load (jQuery 3 menunda ready) — jadi tunggu dengan polling, jangan cek sekali.
+window.addEventListener('load', function () {
+  log('Semua skrip ter-inline di halaman ini (mandiri, jalan dari lokasi mana pun).', 'info');
+  if (window.__JS_ERRORS.length) {
+    log(window.__JS_ERRORS.length + ' JS error terdeteksi — lihat baris merah di atas.', 'fail');
+  }
+  let n = 0;
+  (function tunggu() {
+    if (typeof window.initMarkdownSplit === 'function') { runDiag(); return; }
+    if (++n > 60) { log('initMarkdownSplit tidak muncul dalam 3 dtk — markdown-editor.js gagal dieksekusi (lihat JS ERROR merah).', 'fail'); return; }
+    setTimeout(tunggu, 50);
+  })();
+});
+</script>
+</body>
+</html>
+"""
+
+parts = []
+for rel in FILES:
+    path = os.path.join(ROOT, rel)
+    with open(path, encoding='utf-8') as f:
+        code = f.read()
+    code = code.replace('</script>', '<\\/script>')  # jaga-jaga
+    parts.append('<!-- %s -->\n<script>\n%s\n</script>' % (rel, code))
+
+html = TEMPLATE.replace('<!--__SCRIPTS__-->', '\n\n'.join(parts))
+with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
+    f.write(html)
+print('ditulis:', OUT, '(%.1f KB)' % (len(html.encode()) / 1024))
