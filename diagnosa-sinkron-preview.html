@@ -789,6 +789,15 @@ function runDiag() {
     const lh = parseFloat(cs.lineHeight);
     log('2. lineHeight textarea = ' + cs.lineHeight + ' (' + (lh > 0 ? 'OK' : 'GAGAL') + '), clientWidth = ' + ta.clientWidth, lh > 0 ? 'ok' : 'fail');
 
+    // Langkah 2b: preview benar-benar bisa di-scroll?
+    log('2b. preview scrollHeight = ' + preview.scrollHeight + ', clientHeight = ' + preview.clientHeight +
+        ' → ' + (preview.scrollHeight > preview.clientHeight ? 'bisa discroll' : 'TIDAK BISA DISCROLL!'),
+        preview.scrollHeight > preview.clientHeight ? 'ok' : 'fail');
+    preview.scrollTop = 300;
+    const stick = preview.scrollTop;
+    preview.scrollTop = 0;
+    log('2c. set scrollTop = 300 → terbaca ' + stick + ' ' + (stick > 0 ? '(OK, scroll berfungsi)' : '(GAGAL — scrollTop tidak menempel!)'), stick > 0 ? 'ok' : 'fail');
+
     // Baris VISUAL presisi utk baris source ke-i — ukur pakai mirror
     // (teknik sama dengan getVisualMap di aplikasi), bukan perkiraan.
     const rows = (function () {
@@ -831,7 +840,8 @@ function runDiag() {
       const pvTop = preview.getBoundingClientRect().top;
       for (const el of preview.children) {
         const r = el.getBoundingClientRect();
-        if (r.top <= pvTop + 5 && r.bottom > pvTop + 5) return (el.textContent || '').trim().slice(0, 45);
+        // toleransi padding preview (12px) — blok pertama mulai di pvTop+12
+        if (r.bottom > pvTop + 5 && r.top < pvTop + 25) return (el.textContent || '').trim().slice(0, 45);
       }
       return '(tidak ada blok terlihat)';
     }
@@ -854,7 +864,7 @@ function runDiag() {
             }
           }
         }
-        log('3. ' + name + ': teks paling atas = "' + vis.slice(0, 30) + '"' + extra + ' → ' + (pass ? 'OK' : 'GAGAL, harus diawali "' + expectPrefix + '"' + (minFrac ? ' dan sudah masuk ke dalam blok' : '')), pass ? 'ok' : 'fail');
+        log('3. ' + name + ': scrollTop=' + Math.round(preview.scrollTop) + ', teks terlihat = "' + vis.slice(0, 28) + '"' + extra + ' → ' + (pass ? 'OK' : 'GAGAL'), pass ? 'ok' : 'fail');
       }, 350);
     }
     const idxOf = pre => LINES.findIndex(l => l.startsWith(pre) || l.includes(pre));
@@ -862,10 +872,22 @@ function runDiag() {
     setTimeout(() => test('hover "## PENUTUP"', idxOf('## PENUTUP'), 'PENUTUP'), 500);
     setTimeout(() => test('hover baris wiki-link', idxOf('[[WebSocket'), 'memungkinkan pertukaran'), 1000);
     setTimeout(() => test('hover baris visual ke-2 paragraf panjang', idxOf('Pada bagian'), 'Pada bagian ini', 0.05, 1), 1500);
+    // 3b: jalur CARET (klik) — mem-bypass peta pointer; memisahkan masalah handler mouse vs scroll
+    setTimeout(function () {
+      preview.scrollTop = 0;
+      const idxPenutup = idxOf('## PENUTUP');
+      const pos = LINES.slice(0, idxPenutup).join('\n').length + 1;
+      ta.setSelectionRange(pos, pos);
+      ta.dispatchEvent(new Event('click', { bubbles: true }));
+      setTimeout(function () {
+        const st = Math.round(preview.scrollTop);
+        log('3b. klik caret di "## PENUTUP": scrollTop = ' + st + ' → ' + (st > 100 ? 'OK (jalur caret jalan)' : 'GAGAL (jalur caret juga mati)'), st > 100 ? 'ok' : 'fail');
+      }, 350);
+    }, 2000);
     setTimeout(() => {
       log('--- SELESAI. Kalau ada yang GAGAL, screenshot kotak ini. ---', 'info');
       log('Sekarang coba hover manual di editor — preview harus mengikuti.', 'info');
-    }, 2100);
+    }, 2600);
   }, 400);
 }
 
