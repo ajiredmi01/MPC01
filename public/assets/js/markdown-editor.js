@@ -111,7 +111,10 @@ $(document).ready(function () {
 		let lineMapHtml = null;
 
 		function buildLineMap() {
-			const normLines = ($textarea.val() || '').split('\n').map(normalizeHeading);
+			// Buang id wiki-link "[[Nama::ID]]" → "Nama" — id tidak ikut ter-render
+			// di preview, kalau tidak dibuang baris ini tidak akan pernah cocok.
+			const stripWikiId = l => l.replace(/\[\[([^\]]*?)(?:::[^\]]*)?\]\]/g, '$1');
+			const normLines = ($textarea.val() || '').split('\n').map(l => normalizeHeading(stripWikiId(l)));
 			const map = [];
 			let cursor = 0;
 			$preview.children().each(function () {
@@ -188,6 +191,16 @@ $(document).ready(function () {
 			scrollPreviewToLine(line);
 		}
 
+		// TEKS TER-SELECT: baris PERTAMA seleksi tampil di paling atas preview.
+		// Disebut pada select/mouseup/keyup — berlaku juga utk seleksi drag,
+		// double-click kata, dan seleksi keyboard (Shift+panah).
+		function scrollPreviewToSelection() {
+			const ta = $textarea[0];
+			if (ta.selectionStart === ta.selectionEnd) return;
+			const line = ($textarea.val().substring(0, ta.selectionStart)).split('\n').length - 1;
+			scrollPreviewToLine(line);
+		}
+
 		// Peta baris VISUAL textarea -> baris source.
 		// Textarea soft-wrap: satu baris source panjang bisa menjadi beberapa
 		// baris visual, jadi Y pointer tidak bisa dibagi line-height langsung
@@ -250,11 +263,14 @@ $(document).ready(function () {
 		// pointer tampil di paling atas preview
 		let lastPointerSync = 0;
 		function syncPreviewToPointer(e) {
+			const ta = $textarea[0];
+			// Ada teks ter-select → preview mengikuti seleksi, bukan pointer
+			if (ta.selectionStart !== ta.selectionEnd) return;
+
 			const now = Date.now();
 			if (now - lastPointerSync < 100) return;
 			lastPointerSync = now;
 
-			const ta = $textarea[0];
 			const cs = window.getComputedStyle(ta);
 			let lh = parseFloat(cs.lineHeight);
 			if (isNaN(lh)) lh = (parseFloat(cs.fontSize) || 16) * 1.5;
@@ -286,6 +302,9 @@ $(document).ready(function () {
 
 		// POINTER mouse di atas editor → preview mengikuti
 		$textarea.off('mousemove.pointer').on('mousemove.pointer', syncPreviewToPointer);
+
+		// Teks ter-select → baris pertama seleksi di paling atas preview
+		$textarea.off('select.sel mouseup.sel').on('select.sel mouseup.sel', scrollPreviewToSelection);
 
 		// Lebar berubah (resize/layar) → peta baris visual tidak valid lagi
 		$(window).off('resize.vmap').on('resize.vmap', function () { visualMap = null; });
