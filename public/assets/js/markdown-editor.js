@@ -111,7 +111,10 @@ $(document).ready(function () {
 		let lineMapHtml = null;
 
 		function buildLineMap() {
-			const normLines = ($textarea.val() || '').split('\n').map(normalizeHeading);
+			// Buang id wiki-link "[[Nama::ID]]" → "Nama" — id tidak ikut ter-render
+			// di preview, kalau tidak dibuang baris ini tidak akan pernah cocok.
+			const stripWikiId = l => l.replace(/\[\[([^\]]*?)(?:::[^\]]*)?\]\]/g, '$1');
+			const normLines = ($textarea.val() || '').split('\n').map(l => normalizeHeading(stripWikiId(l)));
 			const map = [];
 			let cursor = 0;
 			$preview.children().each(function () {
