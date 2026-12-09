@@ -68,6 +68,7 @@ $(document).ready(function () {
 			const content = $textarea.val() || '';
 			if (!content.trim()) {
 				$preview.html('<em class="text-muted">Preview kosong</em>');
+				previewVersion++;
 				return;
 			}
 
@@ -88,6 +89,7 @@ $(document).ready(function () {
 			}
 
 			$preview.html(html);
+			previewVersion++;
 
 			// RENDER KATEX SETELAH PREVIEW TAMPIL
 			setTimeout(() => {
@@ -108,7 +110,8 @@ $(document).ready(function () {
 		// Baris pertama teks tiap blok preview dicocokkan ke baris source;
 		// aman utk paragraf multi-baris, list, tabel, dan wiki-link [[*...]].
 		let lineMap = null;
-		let lineMapHtml = null;
+		let lineMapVersion = -1;
+		let previewVersion = 0;
 
 		function buildLineMap() {
 			// Buang id wiki-link "[[Nama::ID]]" → "Nama" — id tidak ikut ter-render
@@ -150,10 +153,14 @@ $(document).ready(function () {
 		}
 
 		function getLineMap() {
-			const html = $preview.html();
-			if (!lineMap || lineMapHtml !== html) {
+			// Kunci cache ke versi render, BUKAN string html — highlight blok
+			// aktif (.active) mengubah atribut class sehingga html string berubah
+			// padahal struktur blok tidak berubah; cache berbasis html akan
+			// rebuild palsu tiap hover (dan di test jsdom elemen hasil rebuild
+			// kehilangan stub rect -> sinkron mati).
+			if (!lineMap || lineMapVersion !== previewVersion) {
 				lineMap = buildLineMap();
-				lineMapHtml = html;
+				lineMapVersion = previewVersion;
 			}
 			return lineMap;
 		}
@@ -210,6 +217,9 @@ $(document).ready(function () {
 				if (rect && (rect.height || rect.width)) {
 					const top = rect.top - pv.getBoundingClientRect().top + pv.scrollTop;
 					window.__debugLastScroll = { path: 'map', line: line, start: target.start, end: target.end, top: top };
+					// tandai blok aktif di preview (pola demo test2)
+					$preview.children().removeClass('active');
+					target.el.classList.add('active');
 					scrolling = true;
 					pv.scrollTop = Math.max(0, top);
 					setTimeout(() => { scrolling = false; }, 50);
