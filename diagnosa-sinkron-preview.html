@@ -366,10 +366,8 @@ $(document).ready(function () {
 		if (!$textarea.length || !$preview.length) return;
 		// IDEMPOTEN: initMarkdownSplit dipanggil dua kali per modal (oleh
 		// markdown-editor.js DAN articles.js via shown.bs.modal). Tanpa guard
-		// ini, semua handler (hover/caret/seleksi/scroll.sync) terpasang ganda;
-		// flag guard 'scrolling' tiap closure tidak saling kenal sehingga
-		// sinkron scroll proporsional menimpa posisi blok yang baru di-set
-		// scrollPreviewToLine — blok aktif tidak berakhir di puncak preview.
+		// ini, semua handler (hover/caret/seleksi) terpasang ganda — logika
+		// sinkron dijalankan dua kali per event.
 		if ($preview.data('mdSplitInit')) return;
 		$preview.data('mdSplitInit', true);
 
@@ -530,9 +528,7 @@ $(document).ready(function () {
 					// tandai blok aktif di preview (pola demo test2)
 					$preview.children().removeClass('active');
 					target.el.classList.add('active');
-					scrolling = true;
-					pv.scrollTop = Math.max(0, top);
-					setTimeout(() => { scrolling = false; }, 50);
+					smoothScrollPreviewTo(top);
 					return;
 				}
 			}
@@ -545,9 +541,7 @@ $(document).ready(function () {
 					if (hit) {
 						const top = hit.rect.top - pv.getBoundingClientRect().top + pv.scrollTop;
 						window.__debugLastScroll = { path: 'text', line: line, top: top };
-						scrolling = true;
-						pv.scrollTop = Math.max(0, top);
-						setTimeout(() => { scrolling = false; }, 50);
+						smoothScrollPreviewTo(top);
 						return;
 					}
 				}
@@ -688,23 +682,31 @@ $(document).ready(function () {
 			return getLineMap().map(m => m.start + '-' + m.end + ': ' + ((m.el.textContent || '').slice(0, 20)));
 		};
 
-		// Scroll sync dua arah
-		let scrolling = false;
-		$textarea.off('scroll.sync').on('scroll.sync', function () {
-			if (scrolling) return;
-			scrolling = true;
-			const ratio = this.scrollTop / (this.scrollHeight - this.clientHeight);
-			$preview[0].scrollTop = ratio * ($preview[0].scrollHeight - $preview[0].clientHeight);
-			setTimeout(() => scrolling = false, 10);
-		});
-
-		$preview.off('scroll.sync').on('scroll.sync', function () {
-			if (scrolling) return;
-			scrolling = true;
-			const ratio = this.scrollTop / (this.scrollHeight - this.clientHeight);
-			$textarea[0].scrollTop = ratio * ($textarea[0].scrollHeight - $textarea[0].clientHeight);
-			setTimeout(() => scrolling = false, 10);
-		});
+		// Smooth scroll preview ke posisi target (pola demo test2:
+		// behavior:"smooth"). Animasi manual via rAF — bisa dibatalkan saat
+		// target berpindah cepat (hover berurutan) dan tetap teruji di jsdom.
+		let smoothToken = 0;
+		function smoothScrollPreviewTo(top) {
+			const pv = $preview[0];
+			top = Math.max(0, top);
+			const now = () => (window.performance && performance.now) ? performance.now() : Date.now();
+			const from = pv.scrollTop;
+			if (Math.abs(top - from) < 2) { pv.scrollTop = top; return; }
+			const token = ++smoothToken;
+			const dur = 220;
+			const t0 = now();
+			const raf = window.requestAnimationFrame
+				? fn => requestAnimationFrame(fn)
+				: fn => setTimeout(() => fn(now()), 16);
+			const ease = t => 1 - Math.pow(1 - t, 3);
+			const step = () => {
+				if (token !== smoothToken) return;
+				const k = Math.min(1, (now() - t0) / dur);
+				pv.scrollTop = from + (top - from) * ease(k);
+				if (k < 1) raf(step);
+			};
+			raf(step);
+		}
 
 		renderFullPreview();
 	};
