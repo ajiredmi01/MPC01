@@ -431,7 +431,26 @@ $(document).ready(function () {
 			let cursor = 0;
 			$preview.children().each(function () {
 				const el = this;
-				const first = normalizeHeading((el.textContent || '').trim().split('\n')[0].slice(0, 60));
+				let first = normalizeHeading((el.textContent || '').trim().split('\n')[0].slice(0, 60));
+				// Blok gambar murni (<p><img></p>) tidak punya textContent — kalau
+				// dibiarkan kosong, start mewarisi blok sebelumnya sehingga target
+				// loop memilih blok gambar yang salah (test UJI GAMBAR gagal).
+				// Petakan lewat alt gambar, atau nama file src sebagai cadangan.
+				if (!first && el.querySelector) {
+					const img = el.querySelector('img');
+					if (img) {
+						const alt = (img.getAttribute('alt') || '').trim();
+						if (alt) {
+							first = normalizeHeading(alt.slice(0, 60));
+						} else {
+							const src = img.getAttribute('src') || '';
+							// Fallback nama file hanya utk src biasa — data-URI punya
+							// payload (bukan path file) yang tidak bermakna.
+							const tail = src.indexOf('data:') === 0 ? '' : src.split('/').pop().split('?')[0];
+							if (tail.length > 3) first = normalizeHeading(tail.slice(0, 60));
+						}
+					}
+				}
 				let start = -1;
 				if (first) {
 					for (let l = cursor; l < normLines.length; l++) {
