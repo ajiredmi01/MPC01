@@ -158,54 +158,68 @@ $(document).ready(function () {
 			return lineMap;
 		}
 
-		// Cari teks (ternormalisasi) di dalam preview; kembalikan posisi teks
-		// yang cocok (client-rect baris teksnya), atau null bila tidak ketemu
-		// atau tidak ada layout (mis. lingkungan uji).
+		// Cari teks (ternormalisasi) di dalam preview; kembalikan blok yang
+		// memuat teks itu beserta fraksi posisi teks di dalam blok (0..1),
+		// atau null bila tidak ketemu atau tidak ada layout.
+		// Fraksi dipakai (bukan rect per karakter) karena preview bisa me-wrap
+		// berbeda dari editor — fraksi teks tetap proporsional di kedua sisi.
 		function locateTextInPreview(norm) {
 			if (!norm) return null;
 			const children = $preview.children();
 			for (let b = 0; b < children.length; b++) {
 				const el = children[b];
-				const blockNorm = normalizeHeading(el.textContent || '');
+				const rawText = el.textContent || '';
+				const blockNorm = normalizeHeading(rawText);
 				if (!blockNorm) continue;
 				const idx = blockNorm.indexOf(norm);
 				if (idx === -1) continue;
-				// petakan indeks teks ternormalisasi -> node teks + offset aslinya
-				const walker = document.createTreeWalker(el, 4, null);
-				let node, count = 0, found = null;
-				while ((node = walker.nextNode()) && !found) {
-					const t = node.nodeValue || '';
-					for (let i = 0; i < t.length; i++) {
-						const c = t[i].toLowerCase();
-						if (/[a-z0-9]/.test(c)) {
-							if (count === idx) { found = { node: node, offset: i }; break; }
-							count++;
-						}
+				// posisi teks mentah (termasuk spasi/tanda baca) tempat kecocokan
+				// ke-idx berada — posisi visual proporsional terhadap teks mentah
+				let rawPos = -1, count = 0;
+				for (let i = 0; i < rawText.length; i++) {
+					const c = rawText[i].toLowerCase();
+					if (/[a-z0-9]/.test(c)) {
+						if (count === idx) { rawPos = i; break; }
+						count++;
 					}
 				}
-				if (!found) continue;
-				try {
-					const r = document.createRange();
-					r.setStart(found.node, found.offset);
-					r.setEnd(found.node, Math.min(found.node.length, found.offset + 1));
-					const rect = r.getBoundingClientRect();
-					if (rect && (rect.height || rect.width)) return rect;
-				} catch (e) { /* tanpa layout -> lanjut ke kandidat berikutnya */ }
+				if (rawPos === -1) continue;
+				const rect = el.getBoundingClientRect();
+				if (rect && (rect.height || rect.width)) return { rect: rect, frac: rawPos / rawText.length };
 			}
 			return null;
 		}
 
 		// Baris `line` (di dalam blok) tampil di paling atas preview.
-		// Utama: TEKS baris source dicari langsung di preview, lalu layar
-		// menggulung ke posisi teks itu (pendekatan "mencari teks").
+		// UTAMA: peta blok (alignment teks berurutan) -> posisi proporsional
+		// di dalam blok; CADANGAN: teks baris source dicari langsung di preview
+		// (bila peta tidak tersedia) — pencarian teks buta-urutan bisa cocok
+		// ke blok lain yang mengutip frasa yang sama.
 		// fracInLine: posisi baris VISUAL di dalam baris source yang ter-wrap
-		// (0 = awal baris, 0.5 = tengah, dst) supaya segmen yang di-hover
-		// yang jadi acuan pencarian.
-		// Fallback: peta blok -> baris source, dipetakan proporsional.
+		// (0 = awal baris, 0.5 = tengah, dst) untuk presisi soft-wrap.
 		function scrollPreviewToLine(line, fracInLine) {
 			const pv = $preview[0];
 			const srcLines = ($textarea.val() || '').split('\n');
 			const fracIn = Math.min(0.99, Math.max(0, fracInLine || 0));
+
+			const map = getLineMap();
+			if (map.length) {
+				let target = map[0];
+				for (let i = 0; i < map.length; i++) {
+					if (map[i].start <= line) target = map[i];
+					else break;
+				}
+				const rect = target.el.getBoundingClientRect();
+				if (rect) {
+					const span = target.end - target.start + 1;
+					const frac = Math.min(0.99, Math.max(0, (line - target.start + fracIn) / span));
+					const top = rect.top - pv.getBoundingClientRect().top + pv.scrollTop + frac * (rect.height || 0);
+					scrolling = true;
+					pv.scrollTop = Math.max(0, top);
+					setTimeout(() => { scrolling = false; }, 50);
+					return;
+				}
+			}
 
 			if (line >= 0 && line < srcLines.length) {
 				const raw = srcLines[line].replace(/\[\[([^\]]*?)(?:::[^\]]*)?\]\]/g, '$1');
@@ -218,9 +232,9 @@ $(document).ready(function () {
 				}
 				if (normFull) candidates.push(normFull);
 				for (let c = 0; c < candidates.length; c++) {
-					const rect = locateTextInPreview(candidates[c]);
-					if (rect) {
-						const top = rect.top - pv.getBoundingClientRect().top + pv.scrollTop;
+					const hit = locateTextInPreview(candidates[c]);
+					if (hit) {
+						const top = hit.rect.top - pv.getBoundingClientRect().top + pv.scrollTop + hit.frac * hit.rect.height;
 						scrolling = true;
 						pv.scrollTop = Math.max(0, top);
 						setTimeout(() => { scrolling = false; }, 50);
@@ -228,24 +242,6 @@ $(document).ready(function () {
 					}
 				}
 			}
-
-			const map = getLineMap();
-			if (!map.length) return;
-			let target = map[0];
-			for (let i = 0; i < map.length; i++) {
-				if (map[i].start <= line) target = map[i];
-				else break;
-			}
-
-			const rect = target.el.getBoundingClientRect();
-			const elTop = rect.top - pv.getBoundingClientRect().top + pv.scrollTop;
-			const elHeight = rect.height || 0;
-			const span = target.end - target.start + 1;
-			const frac = Math.min(0.99, Math.max(0, (line - target.start + fracIn) / span));
-
-			scrolling = true;
-			pv.scrollTop = Math.max(0, elTop + frac * elHeight);
-			setTimeout(() => { scrolling = false; }, 50);
 		}
 
 		// Sinkron dari kursor ketik (klik/panah)

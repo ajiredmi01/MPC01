@@ -74,7 +74,14 @@ const CONTENT = [
 })()).concat([
   '## PENUTUP', '',
   'teks penutup.'
-]).join('\\n');
+]).concat((function () {
+  const g = [];
+  for (let j = 13; j <= 16; j++) {
+    g.push('## SEKSI PENGISI ' + j, '',
+      'Paragraf pengisi nomor ' + j + '. ' + 'Konten pengisi sengaja dibuat panjang agar tinggi preview jauh melebihi jendela sehingga pengujian scroll menjadi bermakna dan scrollTop bisa bernilai besar. '.repeat(2), '');
+  }
+  return g;
+})()).join('\\n');
 const LINES = CONTENT.split('\\n');
 
 function log(msg, cls) {
