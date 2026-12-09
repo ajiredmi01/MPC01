@@ -668,6 +668,12 @@ $(document).ready(function () {
 		// Lebar berubah (resize/layar) → peta baris visual tidak valid lagi
 		$(window).off('resize.vmap').on('resize.vmap', function () { visualMap = null; });
 
+		// Hook diagnosa: inspeksi peta baris visual dari halaman diagnosa
+		window.__debugVisualMap = function (row) {
+			const m = getVisualMap();
+			return m ? { len: m.length, at: m[Math.min(row, m.length - 1)] } : null;
+		};
+
 		// Scroll sync dua arah
 		let scrolling = false;
 		$textarea.off('scroll.sync').on('scroll.sync', function () {
@@ -842,9 +848,16 @@ function runDiag() {
 
     function hoverRow(r) {
       const rect = ta.getBoundingClientRect();
+      // realistis: scroll textarea agar baris terlihat, lalu hover posisinya
+      // di dalam area terlihat (user nyata tidak bisa meng-hover baris yang
+      // berada di luar jendela textarea)
+      const padT = parseFloat(cs.paddingTop) || 0;
+      const visH = ta.clientHeight - padT - (parseFloat(cs.paddingBottom) || 0);
+      ta.scrollTop = Math.max(0, r * lh - visH / 2);
+      const yIn = r * lh - ta.scrollTop;
       ta.dispatchEvent(new MouseEvent('mousemove', {
         bubbles: true, clientX: rect.left + 40,
-        clientY: rect.top + parseFloat(cs.paddingTop) + r * lh + lh / 2
+        clientY: rect.top + padT + yIn + lh / 2
       }));
     }
     function firstVisibleText() {
@@ -858,9 +871,12 @@ function runDiag() {
     }
     function test(name, srcIdx, expectPrefix, minFrac, rowOffset) {
       preview.scrollTop = 0;
-      hoverRow(visualRowOfSource(srcIdx) + (rowOffset || 0));
+      const r = visualRowOfSource(srcIdx) + (rowOffset || 0);
+      hoverRow(r);
       setTimeout(function () {
         const vis = firstVisibleText();
+        const dbg = (typeof window.__debugVisualMap === 'function') ? window.__debugVisualMap(r) : null;
+        const dbgStr = dbg ? ', vmap[len=' + dbg.len + '][' + r + ']=' + JSON.stringify(dbg.at) : '';
         let pass = vis.toLowerCase().replace(/[^a-z0-9]/g, '').indexOf(expectPrefix.toLowerCase().replace(/[^a-z0-9]/g, '')) === 0;
         let extra = '';
         if (pass && minFrac) {
@@ -875,7 +891,7 @@ function runDiag() {
             }
           }
         }
-        log('3. ' + name + ': scrollTop=' + Math.round(preview.scrollTop) + ', teks terlihat = "' + vis.slice(0, 28) + '"' + extra + ' → ' + (pass ? 'OK' : 'GAGAL'), pass ? 'ok' : 'fail');
+        log('3. ' + name + ': barisVisual=' + r + ', scrollTop=' + Math.round(preview.scrollTop) + ', teks terlihat = "' + vis.slice(0, 28) + '"' + extra + dbgStr + ' → ' + (pass ? 'OK' : 'GAGAL'), pass ? 'ok' : 'fail');
       }, 350);
     }
     const idxOf = pre => LINES.findIndex(l => l.startsWith(pre) || l.includes(pre));
