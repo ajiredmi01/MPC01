@@ -188,6 +188,10 @@ function runDiag() {
         const vis = firstVisibleText();
         const dbg = (typeof window.__debugVisualMap === 'function') ? window.__debugVisualMap(r) : null;
         const dbgStr = dbg ? ', vmap[len=' + dbg.len + '][' + r + ']=' + JSON.stringify(dbg.at) : '';
+        const dsc = window.__debugLastScroll;
+        const dscStr = dsc ? ', sc=' + JSON.stringify(dsc) : '';
+        const dpt = window.__debugLastPointer;
+        const dptStr = dpt ? ', pt=' + JSON.stringify(dpt) : '';
         let pass = vis.toLowerCase().replace(/[^a-z0-9]/g, '').indexOf(expectPrefix.toLowerCase().replace(/[^a-z0-9]/g, '')) === 0;
         let extra = '';
         if (pass && minFrac) {
@@ -202,7 +206,7 @@ function runDiag() {
             }
           }
         }
-        log('3. ' + name + ': barisVisual=' + r + ', scrollTop=' + Math.round(preview.scrollTop) + ', teks terlihat = "' + vis.slice(0, 28) + '"' + extra + dbgStr + ' → ' + (pass ? 'OK' : 'GAGAL'), pass ? 'ok' : 'fail');
+        log('3. ' + name + ': barisVisual=' + r + ', scrollTop=' + Math.round(preview.scrollTop) + ', teks terlihat = "' + vis.slice(0, 28) + '"' + extra + dbgStr + dscStr + dptStr + ' → ' + (pass ? 'OK' : 'GAGAL'), pass ? 'ok' : 'fail');
       }, 350);
     }
     const idxOf = pre => LINES.findIndex(l => l.startsWith(pre) || l.includes(pre));
@@ -223,6 +227,10 @@ function runDiag() {
       }, 350);
     }, 2000);
     setTimeout(() => {
+      log('--- PETA BLOK (lineMap) 12 entri pertama ---', 'info');
+      const lm = (typeof window.__debugLineMap === 'function') ? window.__debugLineMap() : [];
+      if (!lm.length) log('lineMap KOSONG \u2014 peta blok gagal dibangun!', 'fail');
+      lm.slice(0, 12).forEach((s, i) => log('4. blok[' + i + '] ' + s, 'info'));
       log('--- SELESAI. Kalau ada yang GAGAL, screenshot kotak ini. ---', 'info');
       log('Sekarang coba hover manual di editor — preview harus mengikuti.', 'info');
     }, 2600);
