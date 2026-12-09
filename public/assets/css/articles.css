@@ -812,6 +812,12 @@ pre.xdebug-var-dump, pre, pre code {
 	line-height: 1.5;
 }
 
+/* Blok yang sedang di-hover/dikursor di editor (pola demo test2) */
+.markdown-preview-panel > .active {
+	background: #dceaff;
+	border-left: 3px solid #2684ff;
+}
+
 .toast-container-custom {
 	z-index: 1100;
 }
