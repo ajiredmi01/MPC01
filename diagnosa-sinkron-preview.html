@@ -28,7 +28,7 @@ body { font-family: Arial, sans-serif; margin: 0; background: #eee; }
     <div id="editContent-preview" class="markdown-preview-panel"><em>Preview akan muncul di sini...</em></div>
   </div>
 </div>
-<div class="diag" id="diag"><b>DIAGNOSA v10</b> — trailing throttle hover. <button id="copyLog" style="float:right;background:#333;color:#0f0;border:1px solid #0f0;border-radius:4px;font:11px monospace;padding:2px 8px;cursor:pointer;">SALIN LOG</button></div>
+<div class="diag" id="diag"><b>DIAGNOSA v11</b> — jadwal test bebas tabrakan. <button id="copyLog" style="float:right;background:#333;color:#0f0;border:1px solid #0f0;border-radius:4px;font:11px monospace;padding:2px 8px;cursor:pointer;">SALIN LOG</button></div>
 
 <!-- public/assets/offline/jquery.min.js -->
 <script>
@@ -910,7 +910,7 @@ function runDiag() {
   const ta = document.getElementById('editContent');
   const preview = document.getElementById('editContent-preview');
 
-  log('VERSI DIAGNOSA: v10 (trailing throttle hover — event terakhir selalu diproses). Kalau baris ini tidak muncul, Anda menjalankan file diagnosa LAMA — git pull lalu buka ulang.', 'info');
+  log('VERSI DIAGNOSA: v11 (jadwal test 700ms + trailing throttle — log tidak tercampur, event terakhir selalu diproses). Kalau baris ini tidak muncul, Anda menjalankan file diagnosa LAMA — git pull lalu buka ulang.', 'info');
 
   // Halaman ini menguji jalur hover — paksa aktif walau di aplikasi dimatikan
   // (di aplikasi: window.__SYNC_POINTER = true dari Console untuk mengaktifkan).
@@ -1012,6 +1012,10 @@ function runDiag() {
       preview.scrollTop = 0;
       const r = visualRowOfSource(srcIdx) + (rowOffset || 0);
       hoverRow(r);
+      // Dispatch penutup sesaat sebelum penilaian, supaya event sintetis
+      // selalu jadi yang TERAKHIR diproses (mouse fisik pengguna yang
+      // bergerak saat test tidak lagi mengganti hasil).
+      setTimeout(hoverRow, 340, r);
       setTimeout(function () {
         const vis = firstVisibleText();
         const dbg = (typeof window.__debugVisualMap === 'function') ? window.__debugVisualMap(r) : null;
@@ -1035,18 +1039,21 @@ function runDiag() {
           }
         }
         log('3. ' + name + ': barisVisual=' + r + ', scrollTop=' + Math.round(preview.scrollTop) + ', teks terlihat = "' + vis.slice(0, 28) + '"' + extra + dbgStr + dscStr + dptStr + ' → ' + (pass ? 'OK' : 'GAGAL'), pass ? 'ok' : 'fail');
-      }, 350);
+      }, 500);
     }
+    // JEDA ANTAR TEST 700ms (> durasi test 500ms) — dulu 300ms sehingga log
+    // test ke-N terbaca SETELAH hover test ke-N+1 dieksekusi (pt/sc saling
+    // menimpa → nilai test tercampur → GAGAL palsu).
     const idxOf = pre => LINES.findIndex(l => l.startsWith(pre) || l.includes(pre));
     test('hover "Pada bagian..." (awal baris)', idxOf('Pada bagian'), 'Pada bagian ini');
-    setTimeout(() => test('hover "## PENUTUP"', idxOf('## PENUTUP'), 'PENUTUP'), 500);
-    setTimeout(() => test('hover baris wiki-link', idxOf('[[WebSocket'), 'WebSocket (RFC 6455)'), 1000);
+    setTimeout(() => test('hover "## PENUTUP"', idxOf('## PENUTUP'), 'PENUTUP'), 700);
+    setTimeout(() => test('hover baris wiki-link', idxOf('[[WebSocket'), 'WebSocket (RFC 6455)'), 1400);
     // pola blok-utuh: hover baris mana pun dalam paragraf -> paragraf utuh di paling atas
-    setTimeout(() => test('hover baris visual ke-2 paragraf panjang', idxOf('Pada bagian'), 'Pada bagian ini', null, 1), 1500);
-    setTimeout(() => test('hover "## SEKSI PENGISI 7"', idxOf('## SEKSI PENGISI 7'), 'SEKSI PENGISI 7'), 2000);
+    setTimeout(() => test('hover baris visual ke-2 paragraf panjang', idxOf('Pada bagian'), 'Pada bagian ini', null, 1), 2100);
+    setTimeout(() => test('hover "## SEKSI PENGISI 7"', idxOf('## SEKSI PENGISI 7'), 'SEKSI PENGISI 7'), 2800);
     // gambar di preview mengubah tinggi blok — sinkron harus tetap tepat
-    setTimeout(() => test('hover "## UJI GAMBAR"', idxOf('## UJI GAMBAR'), 'UJI GAMBAR'), 2300);
-    setTimeout(() => test('hover paragraf setelah gambar 1', idxOf('Paragraf setelah gambar pertama'), 'Paragraf setelah gambar'), 2600);
+    setTimeout(() => test('hover "## UJI GAMBAR"', idxOf('## UJI GAMBAR'), 'UJI GAMBAR'), 3500);
+    setTimeout(() => test('hover paragraf setelah gambar 1', idxOf('Paragraf setelah gambar pertama'), 'Paragraf setelah gambar'), 4200);
     // 3b: jalur CARET (klik) — mem-bypass peta pointer; memisahkan masalah handler mouse vs scroll
     setTimeout(function () {
       preview.scrollTop = 0;
@@ -1058,7 +1065,7 @@ function runDiag() {
         const st = Math.round(preview.scrollTop);
         log('3b. klik caret di "## PENUTUP": scrollTop = ' + st + ' → ' + (st > 100 ? 'OK (jalur caret jalan)' : 'GAGAL (jalur caret juga mati)'), st > 100 ? 'ok' : 'fail');
       }, 350);
-    }, 3100);
+    }, 4900);
     setTimeout(() => {
       log('--- PETA BLOK (lineMap) 12 entri pertama ---', 'info');
       const lm = (typeof window.__debugLineMap === 'function') ? window.__debugLineMap() : [];
@@ -1066,7 +1073,7 @@ function runDiag() {
       lm.slice(0, 20).forEach((s, i) => log('4. blok[' + i + '] ' + s, 'info'));
       log('--- SELESAI. Kalau ada yang GAGAL, screenshot kotak ini. ---', 'info');
       log('Sekarang coba hover manual di editor — preview harus mengikuti.', 'info');
-    }, 3700);
+    }, 5600);
   }, 400);
 }
 
