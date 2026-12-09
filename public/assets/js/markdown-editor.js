@@ -62,6 +62,15 @@ $(document).ready(function () {
 	window.initMarkdownSplit = function (textareaId, previewId) {
 		const $textarea = $(textareaId);
 		const $preview = $(previewId);
+		if (!$textarea.length || !$preview.length) return;
+		// IDEMPOTEN: initMarkdownSplit dipanggil dua kali per modal (oleh
+		// markdown-editor.js DAN articles.js via shown.bs.modal). Tanpa guard
+		// ini, semua handler (hover/caret/seleksi/scroll.sync) terpasang ganda;
+		// flag guard 'scrolling' tiap closure tidak saling kenal sehingga
+		// sinkron scroll proporsional menimpa posisi blok yang baru di-set
+		// scrollPreviewToLine — blok aktif tidak berakhir di puncak preview.
+		if ($preview.data('mdSplitInit')) return;
+		$preview.data('mdSplitInit', true);
 
 		// GANTI BAGIAN renderFullPreview() JADI INI:
 		function renderFullPreview() {
