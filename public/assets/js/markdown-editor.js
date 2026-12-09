@@ -370,14 +370,12 @@ $(document).ready(function () {
 		// Sinkron dari POINTER mouse di atas editor: baris yang berada di bawah
 		// pointer tampil di paling atas preview
 		let lastPointerSync = 0;
-		function syncPreviewToPointer(e) {
+		let pendingPointerEvent = null;
+		let pendingPointerTimer = null;
+		function processPointer(e) {
 			const ta = $textarea[0];
 			// Ada teks ter-select → preview mengikuti seleksi, bukan pointer
 			if (ta.selectionStart !== ta.selectionEnd) return;
-
-			const now = Date.now();
-			if (now - lastPointerSync < 100) return;
-			lastPointerSync = now;
 
 			const cs = window.getComputedStyle(ta);
 			let lh = parseFloat(cs.lineHeight);
@@ -394,6 +392,30 @@ $(document).ready(function () {
 			}
 			window.__debugLastPointer = { visualRow: visualRow, lh: lh, y: y, vmapLen: vmap ? vmap.length : 0, line: line };
 			scrollPreviewToLine(line);
+		}
+		function syncPreviewToPointer(e) {
+			const now = Date.now();
+			if (now - lastPointerSync < 100) {
+				// Trailing edge: event terakhir JANGAN dibuang — simpan dan
+				// proses maksimal 100ms kemudian. Tanpa ini, hover tunggal
+				// (atau gerakan terakhir yang berhenti mendadak) bisa hilang
+				// bila ada event lain < 100ms sebelumnya.
+				pendingPointerEvent = e;
+				if (!pendingPointerTimer) {
+					pendingPointerTimer = setTimeout(function () {
+						pendingPointerTimer = null;
+						const ev = pendingPointerEvent;
+						pendingPointerEvent = null;
+						if (ev) {
+							lastPointerSync = Date.now();
+							processPointer(ev);
+						}
+					}, 100 - (now - lastPointerSync));
+				}
+				return;
+			}
+			lastPointerSync = now;
+			processPointer(e);
 		}
 
 		let timer;
