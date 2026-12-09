@@ -500,7 +500,7 @@ $(document).ready(function () {
 				}
 				if (rawPos === -1) continue;
 				const rect = el.getBoundingClientRect();
-				if (rect && (rect.height || rect.width)) return { rect: rect, frac: rawPos / rawText.length };
+				if (rect && (rect.height || rect.width)) return { rect: rect, el: el, frac: rawPos / rawText.length };
 			}
 			return null;
 		}
@@ -551,7 +551,7 @@ $(document).ready(function () {
 					$preview.children().removeClass('active');
 					$preview.find('.active').removeClass('active');
 					el2.classList.add('active');
-					smoothScrollPreviewTo(top);
+					smoothScrollPreviewTo(el2, top);
 					return;
 				}
 			}
@@ -564,7 +564,7 @@ $(document).ready(function () {
 					if (hit) {
 						const top = hit.rect.top - pv.getBoundingClientRect().top + pv.scrollTop;
 						window.__debugLastScroll = { path: 'text', line: line, top: top };
-						smoothScrollPreviewTo(top);
+						smoothScrollPreviewTo(hit.el, top);
 						return;
 					}
 				}
@@ -709,10 +709,45 @@ $(document).ready(function () {
 		// behavior:"smooth"). Animasi manual via rAF — bisa dibatalkan saat
 		// target berpindah cepat (hover berurutan) dan tetap teruji di jsdom.
 		let smoothToken = 0;
-		function smoothScrollPreviewTo(top) {
+		function smoothScrollPreviewTo(el, top) {
 			const pv = $preview[0];
 			top = Math.max(0, top);
 			const now = () => (window.performance && performance.now) ? performance.now() : Date.now();
+			// PANEL TIDAK BISA SCROLL INTERNAL (scrollHeight <= clientHeight):
+			// di modal, CSS menetapkan modal-body sebagai satu-satunya kontainer
+			// scroll — bila tinggi panel ikut memuai, assignment pv.scrollTop
+			// jadi no-op dan sinkron mati total (caret bergeser, preview diam).
+			// Solusi: gulung kontainer scroll terdekat agar blok tetap sampai
+			// ke puncak area preview yang terlihat.
+			if (!(pv.scrollHeight > pv.clientHeight + 1)) {
+				let node = pv.parentElement;
+				while (node && node !== document.documentElement) {
+					if (node.scrollHeight > node.clientHeight + 1) {
+						const cs = window.getComputedStyle(node);
+						if (/(auto|scroll)/.test(cs.overflowY || '')) {
+							const delta = el.getBoundingClientRect().top - pv.getBoundingClientRect().top;
+							const target = Math.max(0, node.scrollTop + delta);
+							if (Math.abs(target - node.scrollTop) < 2) { node.scrollTop = target; return; }
+							const token = ++smoothToken;
+							const dur = 220, t0 = now();
+							const from = node.scrollTop;
+							const raf = window.requestAnimationFrame
+								? fn => requestAnimationFrame(fn)
+								: fn => setTimeout(() => fn(now()), 16);
+							const ease = t => 1 - Math.pow(1 - t, 3);
+							const step = () => {
+								if (token !== smoothToken) return;
+								const k = Math.min(1, (now() - t0) / dur);
+								node.scrollTop = from + (target - from) * ease(k);
+								if (k < 1) raf(step);
+							};
+							raf(step);
+							return;
+						}
+					}
+					node = node.parentElement;
+				}
+			}
 			const from = pv.scrollTop;
 			if (Math.abs(top - from) < 2) { pv.scrollTop = top; return; }
 			const token = ++smoothToken;
