@@ -28,7 +28,7 @@ body { font-family: Arial, sans-serif; margin: 0; background: #eee; }
 .header { background: #343a40; color: #fff; padding: 10px 12px; font-weight: bold; }
 #editContent { flex: 1; resize: none; border: 0; padding: 12px; font-family: monospace; font-size: 16px; line-height: 1.5; outline: none; }
 #editContent-preview { flex: 1; overflow: auto; padding: 12px; background: #f8f9fa; line-height: 1.5; }
-.markdown-preview-panel > .active { background: #dceaff; border-left: 3px solid #2684ff; }
+.markdown-preview-panel .active { background: #dceaff; border-left: 3px solid #2684ff; }
 .diag { position: fixed; right: 10px; bottom: 10px; width: 420px; max-height: 45vh; overflow: auto; background: #111; color: #0f0; font: 12px/1.5 monospace; padding: 10px; border-radius: 6px; z-index: 9; }
 .diag b { color: #ff0; }
 .ok { color: #0f0; } .fail { color: #f55; } .info { color: #8cf; }

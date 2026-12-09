@@ -209,6 +209,27 @@ $(document).ready(function () {
 		// di-scroll utuh ke paling atas). Tidak ada fraksi dalam blok agar
 		// perilaku mudah diprediksi. CADANGAN: teks baris source dicari
 		// langsung di preview bila peta tidak tersedia.
+		// Persempit blok kontainer (list/tabel/definition list) ke sub-elemen
+		// yang baris source-nya cocok. Seluruh <ul> = satu blok di peta; tanpa
+		// penyempitan ini, memilih item ke-3 list akan men-scroll puncak LIST
+		// (item pertama) ke puncak preview, bukan item yang dipilih.
+		function refineTarget(el, line) {
+			const srcLines = ($textarea.val() || '').split('\n');
+			const raw = (srcLines[line] || '').replace(/\[\[([^\]]*?)(?:::[^\]]*)?\]\]/g, '$1');
+			const want = normalizeHeading(raw);
+			if (!want) return el;
+			let best = null;
+			try {
+				const subs = el.querySelectorAll('li, tr, dd, dt');
+				for (const s of subs) {
+					const t = normalizeHeading((s.textContent || '').trim().split('\n')[0].slice(0, 60));
+					if (!t) continue;
+					if (want.indexOf(t) === 0 || (t.length > want.length && t.indexOf(want) === 0)) { best = s; break; }
+				}
+			} catch (e) { /* querySelectorAll tidak tersedia — pakai blok penuh */ }
+			return best || el;
+		}
+
 		function scrollPreviewToLine(line) {
 			const pv = $preview[0];
 			const srcLines = ($textarea.val() || '').split('\n');
@@ -220,13 +241,15 @@ $(document).ready(function () {
 					if (map[i].start <= line) target = map[i];
 					else break;
 				}
-				const rect = target.el.getBoundingClientRect();
+				const el2 = refineTarget(target.el, line);
+				const rect = el2.getBoundingClientRect();
 				if (rect && (rect.height || rect.width)) {
 					const top = rect.top - pv.getBoundingClientRect().top + pv.scrollTop;
 					window.__debugLastScroll = { path: 'map', line: line, start: target.start, end: target.end, top: top };
 					// tandai blok aktif di preview (pola demo test2)
 					$preview.children().removeClass('active');
-					target.el.classList.add('active');
+					$preview.find('.active').removeClass('active');
+					el2.classList.add('active');
 					smoothScrollPreviewTo(top);
 					return;
 				}
