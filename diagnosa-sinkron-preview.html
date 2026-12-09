@@ -705,17 +705,14 @@ $(document).ready(function () {
 			return getLineMap().map(m => m.start + '-' + m.end + ': ' + ((m.el.textContent || '').slice(0, 20)));
 		};
 
-		// Smooth scroll preview ke posisi target (pola demo test2:
-		// behavior:"smooth"). Animasi manual via rAF — bisa dibatalkan saat
-		// target berpindah cepat (hover berurutan) dan tetap teruji di jsdom.
-		let smoothToken = 0;
+		// LOMPAT LANGSUNG ke posisi target (tanpa animasi, atas permintaan
+		// user: "langsung ke posisi yg disorot lebih bagus").
 		function smoothScrollPreviewTo(el, top) {
 			const pv = $preview[0];
 			top = Math.max(0, top);
-			const now = () => (window.performance && performance.now) ? performance.now() : Date.now();
 			// PANEL TIDAK BISA SCROLL INTERNAL (scrollHeight <= clientHeight):
 			// di modal, CSS menetapkan modal-body sebagai satu-satunya kontainer
-			// scroll — bila tinggi panel ikut memuai, assignment pv.scrollTop
+			// scroll - bila tinggi panel ikut memuai, assignment pv.scrollTop
 			// jadi no-op dan sinkron mati total (caret bergeser, preview diam).
 			// Solusi: gulung kontainer scroll terdekat agar blok tetap sampai
 			// ke puncak area preview yang terlihat.
@@ -726,48 +723,18 @@ $(document).ready(function () {
 						const cs = window.getComputedStyle(node);
 						if (/(auto|scroll)/.test(cs.overflowY || '')) {
 							// Samakan puncak blok dengan TEPI ATAS AREA PANDANG kontainer
-							// (bukan tepi atas panel — saat panel memuai setinggi isi,
+							// (bukan tepi atas panel - saat panel memuai setinggi isi,
 							// tepi atas panel ikut bergulir bersama blok sehingga delta
 							// berbasis pv hanya mendorong scroll ke dasar selalu).
 							const delta = el.getBoundingClientRect().top - node.getBoundingClientRect().top;
-							const target = Math.max(0, node.scrollTop + delta);
-							if (Math.abs(target - node.scrollTop) < 2) { node.scrollTop = target; return; }
-							const token = ++smoothToken;
-							const dur = 220, t0 = now();
-							const from = node.scrollTop;
-							const raf = window.requestAnimationFrame
-								? fn => requestAnimationFrame(fn)
-								: fn => setTimeout(() => fn(now()), 16);
-							const ease = t => 1 - Math.pow(1 - t, 3);
-							const step = () => {
-								if (token !== smoothToken) return;
-								const k = Math.min(1, (now() - t0) / dur);
-								node.scrollTop = from + (target - from) * ease(k);
-								if (k < 1) raf(step);
-							};
-							raf(step);
+							node.scrollTop = Math.max(0, node.scrollTop + delta);
 							return;
 						}
 					}
 					node = node.parentElement;
 				}
 			}
-			const from = pv.scrollTop;
-			if (Math.abs(top - from) < 2) { pv.scrollTop = top; return; }
-			const token = ++smoothToken;
-			const dur = 220;
-			const t0 = now();
-			const raf = window.requestAnimationFrame
-				? fn => requestAnimationFrame(fn)
-				: fn => setTimeout(() => fn(now()), 16);
-			const ease = t => 1 - Math.pow(1 - t, 3);
-			const step = () => {
-				if (token !== smoothToken) return;
-				const k = Math.min(1, (now() - t0) / dur);
-				pv.scrollTop = from + (top - from) * ease(k);
-				if (k < 1) raf(step);
-			};
-			raf(step);
+			pv.scrollTop = top;
 		}
 
 		renderFullPreview();
