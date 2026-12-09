@@ -218,7 +218,9 @@ function runDiag() {
     test('hover "Pada bagian..." (awal baris)', idxOf('Pada bagian'), 'Pada bagian ini');
     setTimeout(() => test('hover "## PENUTUP"', idxOf('## PENUTUP'), 'PENUTUP'), 500);
     setTimeout(() => test('hover baris wiki-link', idxOf('[[WebSocket'), 'WebSocket (RFC 6455)'), 1000);
-    setTimeout(() => test('hover baris visual ke-2 paragraf panjang', idxOf('Pada bagian'), 'Pada bagian ini', 0.05, 1), 1500);
+    // pola blok-utuh: hover baris mana pun dalam paragraf -> paragraf utuh di paling atas
+    setTimeout(() => test('hover baris visual ke-2 paragraf panjang', idxOf('Pada bagian'), 'Pada bagian ini', null, 1), 1500);
+    setTimeout(() => test('hover "## SEKSI PENGISI 7"', idxOf('## SEKSI PENGISI 7'), 'SEKSI PENGISI 7'), 2000);
     // 3b: jalur CARET (klik) — mem-bypass peta pointer; memisahkan masalah handler mouse vs scroll
     setTimeout(function () {
       preview.scrollTop = 0;
@@ -230,7 +232,7 @@ function runDiag() {
         const st = Math.round(preview.scrollTop);
         log('3b. klik caret di "## PENUTUP": scrollTop = ' + st + ' → ' + (st > 100 ? 'OK (jalur caret jalan)' : 'GAGAL (jalur caret juga mati)'), st > 100 ? 'ok' : 'fail');
       }, 350);
-    }, 2000);
+    }, 2500);
     setTimeout(() => {
       log('--- PETA BLOK (lineMap) 12 entri pertama ---', 'info');
       const lm = (typeof window.__debugLineMap === 'function') ? window.__debugLineMap() : [];
@@ -238,7 +240,7 @@ function runDiag() {
       lm.slice(0, 12).forEach((s, i) => log('4. blok[' + i + '] ' + s, 'info'));
       log('--- SELESAI. Kalau ada yang GAGAL, screenshot kotak ini. ---', 'info');
       log('Sekarang coba hover manual di editor — preview harus mengikuti.', 'info');
-    }, 2600);
+    }, 3100);
   }, 400);
 }
 

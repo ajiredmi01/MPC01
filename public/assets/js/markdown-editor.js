@@ -190,17 +190,14 @@ $(document).ready(function () {
 			return null;
 		}
 
-		// Baris `line` (di dalam blok) tampil di paling atas preview.
-		// UTAMA: peta blok (alignment teks berurutan) -> posisi proporsional
-		// di dalam blok; CADANGAN: teks baris source dicari langsung di preview
-		// (bila peta tidak tersedia) — pencarian teks buta-urutan bisa cocok
-		// ke blok lain yang mengutip frasa yang sama.
-		// fracInLine: posisi baris VISUAL di dalam baris source yang ter-wrap
-		// (0 = awal baris, 0.5 = tengah, dst) untuk presisi soft-wrap.
-		function scrollPreviewToLine(line, fracInLine) {
+		// Baris `line` -> blok preview yang memuatnya -> PUNCAK blok = puncak
+		// preview (pola demo sederhana: blok yang di-hover/kursor langsung
+		// di-scroll utuh ke paling atas). Tidak ada fraksi dalam blok agar
+		// perilaku mudah diprediksi. CADANGAN: teks baris source dicari
+		// langsung di preview bila peta tidak tersedia.
+		function scrollPreviewToLine(line) {
 			const pv = $preview[0];
 			const srcLines = ($textarea.val() || '').split('\n');
-			const fracIn = Math.min(0.99, Math.max(0, fracInLine || 0));
 
 			const map = getLineMap();
 			if (map.length) {
@@ -210,11 +207,9 @@ $(document).ready(function () {
 					else break;
 				}
 				const rect = target.el.getBoundingClientRect();
-				if (rect) {
-					const span = target.end - target.start + 1;
-					const frac = Math.min(0.99, Math.max(0, (line - target.start + fracIn) / span));
-					const top = rect.top - pv.getBoundingClientRect().top + pv.scrollTop + frac * (rect.height || 0);
-					window.__debugLastScroll = { path: 'map', line: line, start: target.start, end: target.end, frac: frac, top: top };
+				if (rect && (rect.height || rect.width)) {
+					const top = rect.top - pv.getBoundingClientRect().top + pv.scrollTop;
+					window.__debugLastScroll = { path: 'map', line: line, start: target.start, end: target.end, top: top };
 					scrolling = true;
 					pv.scrollTop = Math.max(0, top);
 					setTimeout(() => { scrolling = false; }, 50);
@@ -225,18 +220,11 @@ $(document).ready(function () {
 			if (line >= 0 && line < srcLines.length) {
 				const raw = srcLines[line].replace(/\[\[([^\]]*?)(?:::[^\]]*)?\]\]/g, '$1');
 				const normFull = normalizeHeading(raw);
-				const candidates = [];
-				const from = Math.floor(fracIn * raw.length);
-				if (from > 0 && normFull) {
-					const normPart = normalizeHeading(raw.slice(from));
-					if (normPart.length >= 8) candidates.push(normPart);
-				}
-				if (normFull) candidates.push(normFull);
-				for (let c = 0; c < candidates.length; c++) {
-					const hit = locateTextInPreview(candidates[c]);
+				if (normFull) {
+					const hit = locateTextInPreview(normFull);
 					if (hit) {
-						const top = hit.rect.top - pv.getBoundingClientRect().top + pv.scrollTop + hit.frac * hit.rect.height;
-						window.__debugLastScroll = { path: 'text', line: line, frac: hit.frac, top: top };
+						const top = hit.rect.top - pv.getBoundingClientRect().top + pv.scrollTop;
+						window.__debugLastScroll = { path: 'text', line: line, top: top };
 						scrolling = true;
 						pv.scrollTop = Math.max(0, top);
 						setTimeout(() => { scrolling = false; }, 50);
@@ -324,9 +312,6 @@ $(document).ready(function () {
 		// pointer tampil di paling atas preview
 		let lastPointerSync = 0;
 		function syncPreviewToPointer(e) {
-			// DIMATIKAN sementara (pengujian jalur keyboard/panah saja) —
-			// aktifkan kembali kapan saja dari Console: window.__SYNC_POINTER = true
-			if (window.__SYNC_POINTER !== true) return;
 			const ta = $textarea[0];
 			// Ada teks ter-select → preview mengikuti seleksi, bukan pointer
 			if (ta.selectionStart !== ta.selectionEnd) return;
@@ -344,14 +329,12 @@ $(document).ready(function () {
 			const visualRow = Math.max(0, Math.floor(y / lh));
 
 			const vmap = getVisualMap();
-			let line = visualRow, fracInLine = 0;
+			let line = visualRow;
 			if (vmap && vmap.length) {
-				const m = vmap[Math.min(visualRow, vmap.length - 1)];
-				line = m.line;
-				fracInLine = m.frac;
+				line = vmap[Math.min(visualRow, vmap.length - 1)].line;
 			}
-			window.__debugLastPointer = { visualRow: visualRow, lh: lh, y: y, vmapLen: vmap ? vmap.length : 0, line: line, fracInLine: fracInLine };
-			scrollPreviewToLine(line, fracInLine);
+			window.__debugLastPointer = { visualRow: visualRow, lh: lh, y: y, vmapLen: vmap ? vmap.length : 0, line: line };
+			scrollPreviewToLine(line);
 		}
 
 		let timer;
