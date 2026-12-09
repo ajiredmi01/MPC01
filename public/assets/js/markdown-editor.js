@@ -324,6 +324,9 @@ $(document).ready(function () {
 		// pointer tampil di paling atas preview
 		let lastPointerSync = 0;
 		function syncPreviewToPointer(e) {
+			// DIMATIKAN sementara (pengujian jalur keyboard/panah saja) —
+			// aktifkan kembali kapan saja dari Console: window.__SYNC_POINTER = true
+			if (window.__SYNC_POINTER !== true) return;
 			const ta = $textarea[0];
 			// Ada teks ter-select → preview mengikuti seleksi, bukan pointer
 			if (ta.selectionStart !== ta.selectionEnd) return;
