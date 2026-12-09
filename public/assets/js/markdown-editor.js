@@ -368,6 +368,12 @@ $(document).ready(function () {
 		// Lebar berubah (resize/layar) → peta baris visual tidak valid lagi
 		$(window).off('resize.vmap').on('resize.vmap', function () { visualMap = null; });
 
+		// Hook diagnosa: inspeksi peta baris visual dari halaman diagnosa
+		window.__debugVisualMap = function (row) {
+			const m = getVisualMap();
+			return m ? { len: m.length, at: m[Math.min(row, m.length - 1)] } : null;
+		};
+
 		// Scroll sync dua arah
 		let scrolling = false;
 		$textarea.off('scroll.sync').on('scroll.sync', function () {
