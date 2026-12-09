@@ -46,7 +46,7 @@ body { font-family: Arial, sans-serif; margin: 0; background: #eee; }
     <div id="editContent-preview" class="markdown-preview-panel"><em>Preview akan muncul di sini...</em></div>
   </div>
 </div>
-<div class="diag" id="diag"><b>DIAGNOSA</b></div>
+<div class="diag" id="diag"><b>DIAGNOSA v9</b> — peta gambar via alt/src. <button id="copyLog" style="float:right;background:#333;color:#0f0;border:1px solid #0f0;border-radius:4px;font:11px monospace;padding:2px 8px;cursor:pointer;">SALIN LOG</button></div>
 
 <!--__SCRIPTS__-->
 
@@ -56,6 +56,29 @@ window.addEventListener('error', function (e) {
   var msg = e.message + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : '');
   window.__JS_ERRORS.push(msg);
   try { log('JS ERROR: ' + msg, 'fail'); } catch (err) {}
+});
+
+// Tombol SALIN LOG — seluruh isi kotak diagnosa ke clipboard (mudah
+// ditempel ke chat sebagai TEKS, jauh lebih akurat dari screenshot).
+document.addEventListener('DOMContentLoaded', function () {
+  var btn = document.getElementById('copyLog');
+  if (!btn) return;
+  btn.addEventListener('click', function () {
+    var txt = document.getElementById('diag').innerText;
+    var done = function () { btn.textContent = 'TERCOPI!'; setTimeout(function () { btn.textContent = 'SALIN LOG'; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done, function () { fallbackCopy(txt, done); });
+    } else fallbackCopy(txt, done);
+  });
+  function fallbackCopy(txt, done) {
+    var ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
 });
 
 const longPara = 'Pada bagian ini kita membahas duplex dan komunikasi dua arah sekaligus dengan kalimat yang sangat panjang agar melipat menjadi beberapa baris visual di dalam textarea editor dengan lebar kolom yang terbatas sehingga sinkronisasi per baris bisa diuji dengan sangat akurat.';
@@ -108,6 +131,8 @@ function log(msg, cls) {
 function runDiag() {
   const ta = document.getElementById('editContent');
   const preview = document.getElementById('editContent-preview');
+
+  log('VERSI DIAGNOSA: v9 (peta blok gambar via alt/src). Kalau baris ini tidak muncul, Anda menjalankan file diagnosa LAMA — git pull lalu buka ulang.', 'info');
 
   // Halaman ini menguji jalur hover — paksa aktif walau di aplikasi dimatikan
   // (di aplikasi: window.__SYNC_POINTER = true dari Console untuk mengaktifkan).
@@ -253,7 +278,7 @@ function runDiag() {
       log('--- PETA BLOK (lineMap) 12 entri pertama ---', 'info');
       const lm = (typeof window.__debugLineMap === 'function') ? window.__debugLineMap() : [];
       if (!lm.length) log('lineMap KOSONG \u2014 peta blok gagal dibangun!', 'fail');
-      lm.slice(0, 12).forEach((s, i) => log('4. blok[' + i + '] ' + s, 'info'));
+      lm.slice(0, 20).forEach((s, i) => log('4. blok[' + i + '] ' + s, 'info'));
       log('--- SELESAI. Kalau ada yang GAGAL, screenshot kotak ini. ---', 'info');
       log('Sekarang coba hover manual di editor — preview harus mengikuti.', 'info');
     }, 3700);
