@@ -812,8 +812,10 @@ pre.xdebug-var-dump, pre, pre code {
 	line-height: 1.5;
 }
 
-/* Blok yang sedang di-hover/dikursor di editor (pola demo test2) */
-.markdown-preview-panel > .active {
+/* Blok yang sedang di-hover/dikursor di editor (pola demo test2).
+   Selector keturunan (bukan >) karena target bisa sub-elemen blok,
+   mis. <li> di dalam <ul> untuk item list yang dipilih di editor. */
+.markdown-preview-panel .active {
 	background: #dceaff;
 	border-left: 3px solid #2684ff;
 }
