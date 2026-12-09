@@ -320,8 +320,12 @@ $(document).ready(function () {
 			const cs = window.getComputedStyle(ta);
 			const lh = parseFloat(cs.lineHeight);
 			if (isNaN(lh) || lh <= 0) return null;
-			const width = ta.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)
-				- (parseFloat(cs.borderLeftWidth) || 0) - (parseFloat(cs.borderRightWidth) || 0);
+			// clientWidth SUDAH tidak termasuk border — kurangi padding saja.
+			// Mengurangi border membuat mirror lebih sempit dari area teks asli
+			// (textarea aplikasi ber-border via .form-control) sehingga baris
+			// panjang tanpa spasi (mis. data-URI gambar) melipat beda dari
+			// textarea asli dan peta baris visual bergeser.
+			const width = ta.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
 			if (!isFinite(width) || width <= 0) return null;
 
 			const mirror = document.createElement('div');
