@@ -46,7 +46,7 @@ body { font-family: Arial, sans-serif; margin: 0; background: #eee; }
     <div id="editContent-preview" class="markdown-preview-panel"><em>Preview akan muncul di sini...</em></div>
   </div>
 </div>
-<div class="diag" id="diag"><b>DIAGNOSA v9</b> — peta gambar via alt/src. <button id="copyLog" style="float:right;background:#333;color:#0f0;border:1px solid #0f0;border-radius:4px;font:11px monospace;padding:2px 8px;cursor:pointer;">SALIN LOG</button></div>
+<div class="diag" id="diag"><b>DIAGNOSA v10</b> — trailing throttle hover. <button id="copyLog" style="float:right;background:#333;color:#0f0;border:1px solid #0f0;border-radius:4px;font:11px monospace;padding:2px 8px;cursor:pointer;">SALIN LOG</button></div>
 
 <!--__SCRIPTS__-->
 
@@ -132,7 +132,7 @@ function runDiag() {
   const ta = document.getElementById('editContent');
   const preview = document.getElementById('editContent-preview');
 
-  log('VERSI DIAGNOSA: v9 (peta blok gambar via alt/src). Kalau baris ini tidak muncul, Anda menjalankan file diagnosa LAMA — git pull lalu buka ulang.', 'info');
+  log('VERSI DIAGNOSA: v10 (trailing throttle hover — event terakhir selalu diproses). Kalau baris ini tidak muncul, Anda menjalankan file diagnosa LAMA — git pull lalu buka ulang.', 'info');
 
   // Halaman ini menguji jalur hover — paksa aktif walau di aplikasi dimatikan
   // (di aplikasi: window.__SYNC_POINTER = true dari Console untuk mengaktifkan).
@@ -209,10 +209,17 @@ function runDiag() {
       const visH = ta.clientHeight - padT - (parseFloat(cs.paddingBottom) || 0);
       ta.scrollTop = Math.max(0, r * lh - visH / 2);
       const yIn = r * lh - ta.scrollTop;
-      ta.dispatchEvent(new MouseEvent('mousemove', {
-        bubbles: true, clientX: rect.left + 40,
-        clientY: rect.top + padT + yIn + lh / 2
-      }));
+      // Seleksi aktif membuat sinkron pointer di-skip — collapse dulu.
+      ta.setSelectionRange(ta.selectionStart, ta.selectionStart);
+      // Kirim 3x (0/110/220ms): event tunggal bisa ter-drop oleh throttle
+      // 100ms bila mouse fisik pengguna bergerak saat test berjalan.
+      const dispatch = function () {
+        ta.dispatchEvent(new MouseEvent('mousemove', {
+          bubbles: true, clientX: rect.left + 40,
+          clientY: rect.top + padT + yIn + lh / 2
+        }));
+      };
+      dispatch(); setTimeout(dispatch, 110); setTimeout(dispatch, 220);
     }
     function firstVisibleText() {
       const pvTop = preview.getBoundingClientRect().top;
