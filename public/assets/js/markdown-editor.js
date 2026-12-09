@@ -214,6 +214,7 @@ $(document).ready(function () {
 					const span = target.end - target.start + 1;
 					const frac = Math.min(0.99, Math.max(0, (line - target.start + fracIn) / span));
 					const top = rect.top - pv.getBoundingClientRect().top + pv.scrollTop + frac * (rect.height || 0);
+					window.__debugLastScroll = { path: 'map', line: line, start: target.start, end: target.end, frac: frac, top: top };
 					scrolling = true;
 					pv.scrollTop = Math.max(0, top);
 					setTimeout(() => { scrolling = false; }, 50);
@@ -235,6 +236,7 @@ $(document).ready(function () {
 					const hit = locateTextInPreview(candidates[c]);
 					if (hit) {
 						const top = hit.rect.top - pv.getBoundingClientRect().top + pv.scrollTop + hit.frac * hit.rect.height;
+						window.__debugLastScroll = { path: 'text', line: line, frac: hit.frac, top: top };
 						scrolling = true;
 						pv.scrollTop = Math.max(0, top);
 						setTimeout(() => { scrolling = false; }, 50);
@@ -345,6 +347,7 @@ $(document).ready(function () {
 				line = m.line;
 				fracInLine = m.frac;
 			}
+			window.__debugLastPointer = { visualRow: visualRow, lh: lh, y: y, vmapLen: vmap ? vmap.length : 0, line: line, fracInLine: fracInLine };
 			scrollPreviewToLine(line, fracInLine);
 		}
 
@@ -372,6 +375,11 @@ $(document).ready(function () {
 		window.__debugVisualMap = function (row) {
 			const m = getVisualMap();
 			return m ? { len: m.length, at: m[Math.min(row, m.length - 1)] } : null;
+		};
+
+		// Hook diagnosa: peta blok (baris source awal-akhir per blok preview)
+		window.__debugLineMap = function () {
+			return getLineMap().map(m => m.start + '-' + m.end + ': ' + ((m.el.textContent || '').slice(0, 20)));
 		};
 
 		// Scroll sync dua arah
