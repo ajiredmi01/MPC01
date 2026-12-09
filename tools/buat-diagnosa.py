@@ -96,6 +96,10 @@ function runDiag() {
   const ta = document.getElementById('editContent');
   const preview = document.getElementById('editContent-preview');
 
+  // Halaman ini menguji jalur hover — paksa aktif walau di aplikasi dimatikan
+  // (di aplikasi: window.__SYNC_POINTER = true dari Console untuk mengaktifkan).
+  window.__SYNC_POINTER = true;
+
   ta.value = CONTENT;
   // WAJIB: init dipanggil eksplisit (di aplikasi asli dipanggil saat modal dibuka)
   try {
@@ -107,6 +111,7 @@ function runDiag() {
 
   setTimeout(function () {
     log('--- LANGKAH OTOMATIS ---', 'info');
+    log('sinkron pointer (hover): ' + (window.__SYNC_POINTER === true ? 'AKTIF' : 'MATI') + ' di halaman ini.', 'info');
 
     // Langkah 1: render
     const blocks = preview.children.length;
