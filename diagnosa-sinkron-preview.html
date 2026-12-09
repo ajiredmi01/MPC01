@@ -725,7 +725,11 @@ $(document).ready(function () {
 					if (node.scrollHeight > node.clientHeight + 1) {
 						const cs = window.getComputedStyle(node);
 						if (/(auto|scroll)/.test(cs.overflowY || '')) {
-							const delta = el.getBoundingClientRect().top - pv.getBoundingClientRect().top;
+							// Samakan puncak blok dengan TEPI ATAS AREA PANDANG kontainer
+							// (bukan tepi atas panel — saat panel memuai setinggi isi,
+							// tepi atas panel ikut bergulir bersama blok sehingga delta
+							// berbasis pv hanya mendorong scroll ke dasar selalu).
+							const delta = el.getBoundingClientRect().top - node.getBoundingClientRect().top;
 							const target = Math.max(0, node.scrollTop + delta);
 							if (Math.abs(target - node.scrollTop) < 2) { node.scrollTop = target; return; }
 							const token = ++smoothToken;
