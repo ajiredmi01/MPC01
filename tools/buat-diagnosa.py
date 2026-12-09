@@ -29,6 +29,7 @@ body { font-family: Arial, sans-serif; margin: 0; background: #eee; }
 #editContent { flex: 1; resize: none; border: 0; padding: 12px; font-family: monospace; font-size: 16px; line-height: 1.5; outline: none; }
 #editContent-preview { flex: 1; overflow: auto; padding: 12px; background: #f8f9fa; line-height: 1.5; }
 .markdown-preview-panel .active { background: #dceaff; border-left: 3px solid #2684ff; }
+#editContent-preview img { max-width: 100%; display: block; margin: 8px 0; }
 .diag { position: fixed; right: 10px; bottom: 10px; width: 420px; max-height: 45vh; overflow: auto; background: #111; color: #0f0; font: 12px/1.5 monospace; padding: 10px; border-radius: 6px; z-index: 9; }
 .diag b { color: #ff0; }
 .ok { color: #0f0; } .fail { color: #f55; } .info { color: #8cf; }
@@ -58,13 +59,24 @@ window.addEventListener('error', function (e) {
 });
 
 const longPara = 'Pada bagian ini kita membahas duplex dan komunikasi dua arah sekaligus dengan kalimat yang sangat panjang agar melipat menjadi beberapa baris visual di dalam textarea editor dengan lebar kolom yang terbatas sehingga sinkronisasi per baris bisa diuji dengan sangat akurat.';
+// Gambar uji: SVG data-URI (mandiri, tanpa internet), tinggi bervariasi
+// agar perubahan layout oleh gambar ikut teruji terhadap sinkron.
+function svgImg(h, label) {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="' + h + '"><rect width="100%" height="100%" fill="#4a7dbe"/><text x="20" y="' + (h / 2) + '" font-size="30" fill="#fff" font-family="Arial">' + label + '</text></svg>';
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
 const CONTENT = [
   '# JUDUL UTAMA', '',
   'paragraf pembuka singkat.', '',
   '## WEBSOCKET DASAR', '',
   'Penjelasan websocket di sini.', '',
   longPara, '',
-  '[[WebSocket (RFC 6455)::webouaeiou-abb89]] memungkinkan pertukaran data dua arah secara simultan.', ''
+  '[[WebSocket (RFC 6455)::webouaeiou-abb89]] memungkinkan pertukaran data dua arah secara simultan.', '',
+  '## UJI GAMBAR', '',
+  '![Gambar uji 1 tinggi 160px](' + svgImg(160, 'Gambar uji 1 - 160px') + ')', '',
+  'Paragraf setelah gambar pertama, untuk uji sinkron di bawah gambar.', '',
+  '![Gambar uji 2 tinggi 320px](' + svgImg(320, 'Gambar uji 2 - 320px') + ')', '',
+  '![Gambar uji 3 tinggi 480px](' + svgImg(480, 'Gambar uji 3 - 480px') + ')', ''
 ].concat((function () {
   const f = [];
   for (let i = 1; i <= 12; i++) {
@@ -222,6 +234,9 @@ function runDiag() {
     // pola blok-utuh: hover baris mana pun dalam paragraf -> paragraf utuh di paling atas
     setTimeout(() => test('hover baris visual ke-2 paragraf panjang', idxOf('Pada bagian'), 'Pada bagian ini', null, 1), 1500);
     setTimeout(() => test('hover "## SEKSI PENGISI 7"', idxOf('## SEKSI PENGISI 7'), 'SEKSI PENGISI 7'), 2000);
+    // gambar di preview mengubah tinggi blok — sinkron harus tetap tepat
+    setTimeout(() => test('hover "## UJI GAMBAR"', idxOf('## UJI GAMBAR'), 'UJI GAMBAR'), 2300);
+    setTimeout(() => test('hover paragraf setelah gambar 1', idxOf('Paragraf setelah gambar pertama'), 'Paragraf setelah gambar'), 2600);
     // 3b: jalur CARET (klik) — mem-bypass peta pointer; memisahkan masalah handler mouse vs scroll
     setTimeout(function () {
       preview.scrollTop = 0;
@@ -233,7 +248,7 @@ function runDiag() {
         const st = Math.round(preview.scrollTop);
         log('3b. klik caret di "## PENUTUP": scrollTop = ' + st + ' → ' + (st > 100 ? 'OK (jalur caret jalan)' : 'GAGAL (jalur caret juga mati)'), st > 100 ? 'ok' : 'fail');
       }, 350);
-    }, 2500);
+    }, 3100);
     setTimeout(() => {
       log('--- PETA BLOK (lineMap) 12 entri pertama ---', 'info');
       const lm = (typeof window.__debugLineMap === 'function') ? window.__debugLineMap() : [];
@@ -241,7 +256,7 @@ function runDiag() {
       lm.slice(0, 12).forEach((s, i) => log('4. blok[' + i + '] ' + s, 'info'));
       log('--- SELESAI. Kalau ada yang GAGAL, screenshot kotak ini. ---', 'info');
       log('Sekarang coba hover manual di editor — preview harus mengikuti.', 'info');
-    }, 3100);
+    }, 3700);
   }, 400);
 }
 
