@@ -28,7 +28,7 @@ body { font-family: Arial, sans-serif; margin: 0; background: #eee; }
     <div id="editContent-preview" class="markdown-preview-panel"><em>Preview akan muncul di sini...</em></div>
   </div>
 </div>
-<div class="diag" id="diag"><b>DIAGNOSA v11</b> — jadwal test bebas tabrakan. <button id="copyLog" style="float:right;background:#333;color:#0f0;border:1px solid #0f0;border-radius:4px;font:11px monospace;padding:2px 8px;cursor:pointer;">SALIN LOG</button></div>
+<div class="diag" id="diag"><b>DIAGNOSA v10</b> — trailing throttle hover. <button id="copyLog" style="float:right;background:#333;color:#0f0;border:1px solid #0f0;border-radius:4px;font:11px monospace;padding:2px 8px;cursor:pointer;">SALIN LOG</button></div>
 
 <!-- public/assets/offline/jquery.min.js -->
 <script>
@@ -910,7 +910,7 @@ function runDiag() {
   const ta = document.getElementById('editContent');
   const preview = document.getElementById('editContent-preview');
 
-  log('VERSI DIAGNOSA: v11 (jadwal test 700ms + trailing throttle — log tidak tercampur, event terakhir selalu diproses). Kalau baris ini tidak muncul, Anda menjalankan file diagnosa LAMA — git pull lalu buka ulang.', 'info');
+  log('VERSI DIAGNOSA: v10 (trailing throttle hover — event terakhir selalu diproses). Kalau baris ini tidak muncul, Anda menjalankan file diagnosa LAMA — git pull lalu buka ulang.', 'info');
 
   // Halaman ini menguji jalur hover — paksa aktif walau di aplikasi dimatikan
   // (di aplikasi: window.__SYNC_POINTER = true dari Console untuk mengaktifkan).
