@@ -303,7 +303,7 @@ class ArticleView {
 										<input type="text" class="form-control" name="title" id="editTitle" required>
 									</div>
 										<!-- GANTI BAGIAN <textarea> di #editModal -->
-										<div class="mb-3">
+										<div class="mb-3 md-editor-slot">
 											<!-- <label>Isi</label> -->
 											<div class="row g-0 border rounded overflow-hidden markdown-editor-container position-relative">
 											<!-- Penanda mode versi-2 (tampil hanya saat aktif) -->
@@ -376,7 +376,7 @@ class ArticleView {
 										<input type="text" class="form-control" name="title" id="addTitle" placeholder="Judul Artikel" required>
 									</div>
 										<!-- GANTI BAGIAN <textarea> di #createModal -->
-										<div class="mb-3">
+										<div class="mb-3 md-editor-slot">
 											<!-- <label>Isi</label> -->
 											<div class="row g-0 border rounded overflow-hidden markdown-editor-container position-relative">
 											<!-- Penanda mode versi-2 (tampil hanya saat aktif) -->

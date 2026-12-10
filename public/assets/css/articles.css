@@ -805,9 +805,32 @@ pre.xdebug-var-dump, pre, pre code {
    Preview menjadi scroll-container-nya sendiri — persis halaman diagnosa
    (panel preview menggulung dirinya, bukan modal-body). Diaktifkan via
    tombol "Versi 2" di header modal EDIT (#editModal.md-v2). */
+/* modal-body & form jadi kolom flex: editor mengisi SISA ruang yang
+   benar-benar tersisa (header/footer/Pemilik/Judul/Hashtags tetap
+   terlihat) — tidak ada lagi angka ajaib yang tergantung ukuran layar. */
+#editModal.md-v2 .modal-body {
+	display: flex;
+	flex-direction: column;
+}
+#editModal.md-v2 .modal-body > form {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-height: 0;
+}
+/* Pembungkus editor (.md-editor-slot) adalah flex-item sebenarnya —
+   dialah yang harus tumbuh mengisi sisa ruang. */
+#editModal.md-v2 .md-editor-slot {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
 #editModal.md-v2 .markdown-editor-container {
-	height: calc(100vh - 330px);
-	min-height: 400px;
+	flex: 1 1 auto;
+	height: auto;
+	min-height: 320px;
+	width: 100%;
 }
 /* Kunci flex item agar bisa menyusut dan mengunci tinggi kontainer —
    tanpa min-height:0 isi preview memaksa kolom memuai (s == c) sehingga
