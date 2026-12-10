@@ -110,7 +110,15 @@ $(document).ready(function () {
 			// Buang id wiki-link "[[Nama::ID]]" → "Nama" — id tidak ikut ter-render
 			// di preview, kalau tidak dibuang baris ini tidak akan pernah cocok.
 			const stripWikiId = l => l.replace(/\[\[([^\]]*?)(?:::[^\]]*)?\]\]/g, '$1');
-			const normLines = ($textarea.val() || '').split('\n').map(l => normalizeHeading(stripWikiId(l)));
+			// Buang penanda list berurutan "1. " / "a) " — angka/huruf itu TIDAK
+			// ikut ter-render di textContent <li> (jadi counter CSS), sehingga
+			// "1. Transistor" (source, norm: "1transistor") tidak pernah cocok
+			// dengan "Transistor" (preview, norm: "transistor") dan blok <ol>
+			// mewarisi start blok sebelumnya → highlight jatuh ke blok salah.
+			const stripListMarker = l => l.replace(/^\s*(?:\d{1,3}|[a-zA-Z])[.)]\s+/, '');
+			const rawLines = ($textarea.val() || '').split('\n');
+			const normLines = rawLines.map(l => normalizeHeading(stripWikiId(l)));
+			const normListLines = rawLines.map(l => normalizeHeading(stripListMarker(stripWikiId(l))));
 			const map = [];
 			let cursor = 0;
 			$preview.children().each(function () {
@@ -143,8 +151,15 @@ $(document).ready(function () {
 						// beberapa baris. Blok lanjutan ("Baris lanjutan...") tidak lagi
 						// salah cocok ke baris awal paragraf sebelumnya.
 						let cum = '';
-						for (let k = l; k < Math.min(l + 3, normLines.length); k++) cum += normLines[k];
-						if (cum.indexOf(first) === 0 || (first.length > cum.length && first.indexOf(cum) === 0)) {
+						let cumList = '';
+						for (let k = l; k < Math.min(l + 3, rawLines.length); k++) {
+							cum += normLines[k];
+							cumList += normListLines[k];
+						}
+						// Coba versi utuh DAN versi tanpa penanda list — paragraf biasa
+						// cocok lewat versi utuh, item list cocok lewat versi strip.
+						const cumOk = c => c.indexOf(first) === 0 || (first.length > c.length && first.indexOf(c) === 0);
+						if (cumOk(cum) || cumOk(cumList)) {
 							start = l;
 							break;
 						}
@@ -221,15 +236,21 @@ $(document).ready(function () {
 		function refineTarget(el, line) {
 			const srcLines = ($textarea.val() || '').split('\n');
 			const raw = (srcLines[line] || '').replace(/\[\[([^\]]*?)(?:::[^\]]*)?\]\]/g, '$1');
-			const want = normalizeHeading(raw);
-			if (!want) return el;
+			// Sumber bisa "2. Integrated Circuit (IC)" — teks <li> ter-render
+			// TIDAK memuat "2. " (counter CSS). Coba versi utuh DAN versi tanpa
+			// penanda list berurutan.
+			const wants = [
+				normalizeHeading(raw),
+				normalizeHeading(raw.replace(/^\s*(?:\d{1,3}|[a-zA-Z])[.)]\s+/, ''))
+			].filter(Boolean);
+			if (!wants.length) return el;
 			let best = null;
 			try {
 				const subs = el.querySelectorAll('li, tr, dd, dt');
 				for (const s of subs) {
 					const t = normalizeHeading((s.textContent || '').trim().split('\n')[0].slice(0, 60));
 					if (!t) continue;
-					if (want.indexOf(t) === 0 || (t.length > want.length && t.indexOf(want) === 0)) { best = s; break; }
+					if (wants.some(w => w.indexOf(t) === 0 || (t.length > w.length && t.indexOf(w) === 0))) { best = s; break; }
 				}
 			} catch (e) { /* querySelectorAll tidak tersedia — pakai blok penuh */ }
 			return best || el;
