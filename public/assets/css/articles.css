@@ -801,6 +801,54 @@ pre.xdebug-var-dump, pre, pre code {
 	margin-top: 0;
 }
 
+/* === VERSI-2 (gaya diagnosa) ===
+   Preview menjadi scroll-container-nya sendiri — persis halaman diagnosa
+   (panel preview menggulung dirinya, bukan modal-body). Diaktifkan via
+   tombol "Versi 2" di header modal EDIT (#editModal.md-v2). */
+#editModal.md-v2 .markdown-editor-container {
+	height: calc(100vh - 330px);
+	min-height: 400px;
+}
+/* Kunci flex item agar bisa menyusut dan mengunci tinggi kontainer —
+   tanpa min-height:0 isi preview memaksa kolom memuai (s == c) sehingga
+   yang menggulung tetap modal-body, bukan preview. */
+#editModal.md-v2 .markdown-editor-container > .col-12,
+#editModal.md-v2 .markdown-editor-container > .col-md-6 {
+	min-height: 0;
+	height: 100%;
+}
+#editModal.md-v2 .markdown-textarea {
+	height: 100%;
+}
+#editModal.md-v2 .markdown-preview-panel {
+	height: 100%;
+	max-height: 100%;
+	overflow-y: auto !important;
+}
+
+/* Penanda mode versi-2 di pojok kanan atas editor */
+.md-v2-marker {
+	display: none;
+	position: absolute;
+	top: 4px;
+	right: 8px;
+	z-index: 10;
+	font-size: 0.65rem;
+	opacity: 0.85;
+	pointer-events: none;
+}
+#editModal.md-v2 .md-v2-marker {
+	display: inline-block;
+}
+#editModal .markdown-preview-panel,
+#createModal .markdown-preview-panel {
+	position: relative;
+}
+#editModal #editMdV2Toggle.active {
+	background-color: #0d6efd;
+	color: #fff;
+}
+
 .markdown-textarea {
 	resize: none;
 	font-family: monospace;

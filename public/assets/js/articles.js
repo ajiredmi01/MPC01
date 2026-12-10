@@ -1080,6 +1080,27 @@ $(document).ready(function () {
 		}
 	});
 
+	// === VERSI-2 (gaya diagnosa) untuk modal EDIT ===
+	// Preview menjadi scroll-container sendiri — perilaku sinkron identik
+	// dengan halaman diagnosa. Pilihan disimpan di localStorage.
+	function applyMdV2(on) {
+		$('#editModal').toggleClass('md-v2', !!on);
+		$('#editMdV2Toggle').toggleClass('active', !!on);
+		try { localStorage.setItem('mdV2', on ? '1' : '0'); } catch (e) {}
+		// Peta baris visual tergantung lebar — paksa rebuild, lalu sinkron
+		// ulang posisi caret setelah layout berubah.
+		$(window).trigger('resize');
+		$('#editContent').trigger('keyup');
+	}
+	$(document).off('click.mdv2').on('click.mdv2', '#editMdV2Toggle', function () {
+		applyMdV2(!$('#editModal').hasClass('md-v2'));
+	});
+	$(document).on('shown.bs.modal.mdv2', '#editModal', function () {
+		let saved = null;
+		try { saved = localStorage.getItem('mdV2'); } catch (e) {}
+		if (saved === '1') applyMdV2(true);
+	});
+
 	$(document).on('shown.bs.modal', '#editModal', function () {
 		setTimeout(() => {
 			initHashtagAutocomplete('#editHashtags');
