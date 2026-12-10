@@ -818,10 +818,19 @@ pre.xdebug-var-dump, pre, pre code {
 	flex: 1 1 auto;
 	min-height: 0;
 }
+/* Pembungkus editor (.md-editor-slot) adalah flex-item sebenarnya —
+   dialah yang harus tumbuh mengisi sisa ruang. */
+#editModal.md-v2 .md-editor-slot {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
 #editModal.md-v2 .markdown-editor-container {
 	flex: 1 1 auto;
 	height: auto;
 	min-height: 320px;
+	width: 100%;
 }
 /* Kunci flex item agar bisa menyusut dan mengunci tinggi kontainer —
    tanpa min-height:0 isi preview memaksa kolom memuai (s == c) sehingga
