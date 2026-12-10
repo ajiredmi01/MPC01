@@ -283,7 +283,11 @@ class ArticleView {
 										<?php require APP_PATH .'/app/views/toolbars.php' ?>
 									</div>
 
-									<button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="Close"></button>
+									<!-- VERSI-2: mode editor gaya diagnosa (preview scroll sendiri) -->
+									<button type="button" class="btn btn-sm btn-outline-primary ms-auto" id="editMdV2Toggle"
+										title="Versi 2: preview menggulung dirinya sendiri seperti halaman diagnosa">Versi 2</button>
+
+									<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 								</div>
 							</div>
 							<div class="modal-body">
@@ -301,7 +305,9 @@ class ArticleView {
 										<!-- GANTI BAGIAN <textarea> di #editModal -->
 										<div class="mb-3">
 											<!-- <label>Isi</label> -->
-											<div class="row g-0 border rounded overflow-hidden markdown-editor-container">
+											<div class="row g-0 border rounded overflow-hidden markdown-editor-container position-relative">
+											<!-- Penanda mode versi-2 (tampil hanya saat aktif) -->
+											<span class="md-v2-marker badge bg-primary">VERSI-2</span>
 												<!-- KIRI: TEXTAREA (full width di mobile, 50% di desktop) -->
 												<div class="col-12 col-md-6 p-0">
 													<textarea 
@@ -372,7 +378,9 @@ class ArticleView {
 										<!-- GANTI BAGIAN <textarea> di #createModal -->
 										<div class="mb-3">
 											<!-- <label>Isi</label> -->
-											<div class="row g-0 border rounded overflow-hidden markdown-editor-container">
+											<div class="row g-0 border rounded overflow-hidden markdown-editor-container position-relative">
+											<!-- Penanda mode versi-2 (tampil hanya saat aktif) -->
+											<span class="md-v2-marker badge bg-primary">VERSI-2</span>
 												<!-- KIRI: TEXTAREA (full width di mobile, 50% di desktop) -->
 												<div class="col-12 col-md-6 p-0">
 													<textarea class="form-control h-100 border-0 rounded-0 markdown-textarea" 
