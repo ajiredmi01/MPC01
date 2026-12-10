@@ -1,30 +1,19 @@
 // public/assets/js/markdown-editor.js
 $(document).ready(function () {
-	// PASTIKAN marked TIDAK PERNAH ESCAPE LAGI — SELAMANYA!
-	marked.setOptions({
-	    breaks: true,
-	    gfm: true,
-	    sanitize: false,
-	    smartLists: true,
-	    smartypants: true
-	});
-
-	// === CUSTOM RENDERER: Tambah span class="line" di setiap baris ===
-	const renderer = new marked.Renderer();
-
-	const wrapInLine = (text) => text ? `<span class="line">${text}</span>` : '';
-
-	renderer.paragraph = (text) => `<p>${wrapInLine(text)}</p>\n`;
-	renderer.heading = (text, level) => `<h${level}>${wrapInLine(text)}</h${level}>\n`;
-	renderer.listitem = (text) => `<li>${wrapInLine(text)}</li>\n`;
-	renderer.blockquote = (quote) => `<blockquote>${wrapInLine(quote)}</blockquote>\n`;
-	renderer.code = (code, language) => `<pre><code class="language-${language || 'text'}">${code.split('\n').map(line => wrapInLine(line || '&nbsp;')).join('')}</code></pre>\n`;
-	renderer.codespan = (text) => `<code>${text}</code>`;
-	renderer.image = (href, title, text) => `<div class="line"><img src="${href}" alt="${text}" title="${title || ''}" style="max-width:100%;"></div>\n`;
-	renderer.hr = () => '<hr class="line">\n';
-	renderer.table = (header, body) => `<table class="table table-bordered"><thead>${header}</thead><tbody>${body}</tbody></table>\n`;
-	renderer.tablerow = (content) => `<tr>${content}</tr>\n`;
-	renderer.tablecell = (content) => `<td>${wrapInLine(content)}</td>`;
+	// marked v15: opsi sanitize/smartypants sudah tidak ada (dihapus sejak
+	// v5+); cukup breaks+gfm. CATATAN PENTING: jangan menambahkan custom
+	// renderer bergaya LAMA (positional: renderer.image = (href, title,
+	// text) => ...) — marked v13+ mengirim TOKEN OBJECT ke renderer, sehingga
+	// renderer lama menghasilkan <img src="[object Object]"> dan
+	// <hundefined>. Jalur fallback di bawah sengaja memakai marked.parse
+	// polos agar output-nya identik dengan renderDetailMarkdown (detail-link.js):
+	// gambar selalu <p><img src alt></p> — format yang juga dikenali buildLineMap.
+	if (typeof marked !== 'undefined' && marked.setOptions) {
+		marked.setOptions({
+			breaks: true,
+			gfm: true
+		});
+	}
 
 	// === RESIZE & COMPRESS GAMBAR ===
 	function processImage(file, callback) {
@@ -83,16 +72,13 @@ $(document).ready(function () {
 			if (typeof window.renderDetailMarkdown === 'function') {
 				html = window.renderDetailMarkdown(content);
 			} else {
-				// PAKAI marked.parse LANGSUNG TANPA markedOptions!
+				// Fallback: marked.parse polos (tanpa custom renderer) agar
+				// output identik dengan jalur normal renderDetailMarkdown —
+				// custom renderer positional lama RUSAK dengan marked v15.
 				html = marked.parse(content, {
-					renderer: renderer,
 					breaks: true,
-					gfm: true,
-					sanitize: false,      // INI WAJIB!
-					smartLists: true,
-					smartypants: true
+					gfm: true
 				});
-				
 			}
 
 			$preview.html(html);
