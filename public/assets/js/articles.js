@@ -1095,6 +1095,35 @@ $(document).ready(function () {
 	$(document).off('click.mdv2').on('click.mdv2', '#editMdV2Toggle', function () {
 		applyMdV2(!$('#editModal').hasClass('md-v2'));
 	});
+
+	// ==== TOGGLE "Hover" & "Preview" (baris judul modal) ====
+	// localStorage: mdHoverSync ('0' = off, bawaan ON), mdPreviewShow ('0' = sembunyi, bawaan tampil).
+	function getEditorPref(key, defaultOn) {
+		let v = null;
+		try { v = localStorage.getItem(key); } catch (e) {}
+		return v === null ? defaultOn : v !== '0';
+	}
+	function applyEditorLayoutPrefs() {
+		const hoverOn = getEditorPref('mdHoverSync', true);
+		const previewOn = getEditorPref('mdPreviewShow', true);
+		// Status tombol di SEMUA modal (edit + create)
+		$('.md-hover-toggle').toggleClass('active', hoverOn);
+		$('.md-preview-toggle').toggleClass('active', previewOn);
+		// Visibility preview di semua container editor
+		$('.markdown-editor-container').toggleClass('md-preview-hidden', !previewOn);
+		// Lebar textarea berubah (full width saat preview sembunyi) → rebuild peta visual
+		$(window).trigger('resize.vmap');
+	}
+	$(document).off('click.mdhover').on('click.mdhover', '.md-hover-toggle', function () {
+		const next = !getEditorPref('mdHoverSync', true);
+		try { localStorage.setItem('mdHoverSync', next ? '1' : '0'); } catch (e) {}
+		applyEditorLayoutPrefs();
+	});
+	$(document).off('click.mdpreview').on('click.mdpreview', '.md-preview-toggle', function () {
+		const next = !getEditorPref('mdPreviewShow', true);
+		try { localStorage.setItem('mdPreviewShow', next ? '1' : '0'); } catch (e) {}
+		applyEditorLayoutPrefs();
+	});
 	$(document).on('shown.bs.modal.mdv2', '#editModal', function () {
 		let saved = null;
 		try { saved = localStorage.getItem('mdV2'); } catch (e) {}
@@ -1102,6 +1131,8 @@ $(document).ready(function () {
 		// PREFERENSI (halaman Preferensi): terapkan ukuran font editor
 		// tersimpan setiap kali modal dibuka.
 		if (typeof window.applyMdEditorPrefs === 'function') window.applyMdEditorPrefs();
+		// Toggle Hover & Preview: sinkronkan status tombol + visibility preview.
+		applyEditorLayoutPrefs();
 	});
 
 	$(document).on('shown.bs.modal', '#editModal', function () {
@@ -1125,6 +1156,8 @@ $(document).ready(function () {
 		setTimeout(() => {
 			initHashtagAutocomplete('#addHashtags');
 			initMarkdownSplit('#addContent', '#addContent-preview'); // GANTI INI
+			// Toggle Hover & Preview: sinkronkan status tombol + visibility
+			applyEditorLayoutPrefs();
 			$('#addOwner').focus();
 			
 			// Reset and update character count

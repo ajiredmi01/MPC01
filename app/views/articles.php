@@ -286,6 +286,14 @@ class ArticleView {
 									<button type="button" class="btn btn-sm btn-outline-primary ms-auto md-v2-toggle" id="editMdV2Toggle"
 										title="Versi 2: preview menggulung dirinya sendiri seperti halaman diagnosa">Versi 2</button>
 
+									<!-- HOVER: preview mengikuti pointer editor (on/off) -->
+									<button type="button" class="btn btn-sm btn-outline-secondary active md-hover-toggle"
+										title="Hover: preview mengikuti gerakan pointer di editor">Hover</button>
+
+									<!-- PREVIEW: tampil/sembunyikan panel preview -->
+									<button type="button" class="btn btn-sm btn-outline-secondary active md-preview-toggle"
+										title="Tampilkan / sembunyikan panel preview">Preview</button>
+
 									<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 
 									<!-- MARKDOWN TOOLBAR - BARIS SENDIRI (full width) -->
@@ -359,6 +367,14 @@ class ArticleView {
 							<div class="modal-header d-flex flex-column">
 								<div class="d-flex justify-content-between align-items-center w-100">
 									<h5 class="modal-title mb-0">Tambah Artikel Baru</h5>
+									<div class="d-flex align-items-center gap-2">
+										<!-- HOVER: preview mengikuti pointer editor (on/off) -->
+										<button type="button" class="btn btn-sm btn-outline-secondary active md-hover-toggle"
+											title="Hover: preview mengikuti gerakan pointer di editor">Hover</button>
+										<!-- PREVIEW: tampil/sembunyikan panel preview -->
+										<button type="button" class="btn btn-sm btn-outline-secondary active md-preview-toggle"
+											title="Tampilkan / sembunyikan panel preview">Preview</button>
+									</div>
 									<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 								</div>
 
