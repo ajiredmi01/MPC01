@@ -30,6 +30,9 @@ $seconds = $remaining % 60;
 						<li><a class="dropdown-item" href="<?= BASE_URL ?>profile">
 							<i class="bi bi-person"></i> Profil
 						</a></li>
+						<li><a class="dropdown-item" href="<?= BASE_URL ?>preferensi">
+							<i class="bi bi-gear"></i> Preferensi
+						</a></li>
 						<li><hr class="dropdown-divider"></li>
 						<li><a class="dropdown-item text-danger" href="<?= BASE_URL ?>logout">
 							<i class="bi bi-box-arrow-right"></i> Logout
