@@ -247,11 +247,15 @@
 					$grid.append(card);
 				});
 
-				// Click handler untuk membuka detail artikel
+				// Click handler untuk membuka detail artikel versi admin.
+				// Modal detail (#detailModal) hanya ada di halaman articles —
+				// trigger .detail-btn di dashboard tidak akan berbuat apa-apa,
+				// jadi kartu (termasuk thumbnail) mengarah ke halaman articles
+				// dengan parameter ?detail=<id> yang otomatis membuka modal
+				// detail versi admin (ditangani articles.js).
 				$grid.off('click', '.article-card').on('click', '.article-card', function() {
 					const id = $(this).data('id');
-					// Trigger detail modal dari articles.js
-					$(`.detail-btn[data-id="${id}"]`).trigger('click');
+					window.location.href = '<?= BASE_URL ?>articles?detail=' + encodeURIComponent(id);
 				});
 				},
 				error: () => {

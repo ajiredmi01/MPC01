@@ -1334,6 +1334,15 @@ $(document).ready(function () {
 		}
 	});
 
+	// === DASHBOARD: kartu artikel mengarah ke sini dengan ?detail=<id> —
+	// buka otomatis modal detail versi admin, lalu bersihkan URL agar
+	// reload/refresh tidak membuka modal lagi.
+	const dashDetailId = new URLSearchParams(window.location.search).get('detail');
+	if (dashDetailId) {
+		history.replaceState(null, '', window.location.pathname);
+		openDetailModal(dashDetailId);
+	}
+
 }); // EO document.ready ------------------------
 
 // === FUNGSI BUKA MODAL KOMENTAR ===
