@@ -1097,7 +1097,8 @@ $(document).ready(function () {
 	});
 
 	// ==== TOGGLE "Hover" & "Preview" (baris judul modal) ====
-	// localStorage: mdHoverSync ('0' = off, bawaan ON), mdPreviewShow ('0' = sembunyi, bawaan tampil).
+	// localStorage: mdHoverSync ('0' = off, bawaan ON), mdScrollSync ('0' = off,
+	// bawaan ON), mdPreviewShow ('0' = sembunyi, bawaan tampil).
 	function getEditorPref(key, defaultOn) {
 		let v = null;
 		try { v = localStorage.getItem(key); } catch (e) {}
@@ -1105,9 +1106,11 @@ $(document).ready(function () {
 	}
 	function applyEditorLayoutPrefs() {
 		const hoverOn = getEditorPref('mdHoverSync', true);
+		const syncOn = getEditorPref('mdScrollSync', true);
 		const previewOn = getEditorPref('mdPreviewShow', true);
 		// Status tombol di SEMUA modal (edit + create)
 		$('.md-hover-toggle').toggleClass('active', hoverOn);
+		$('.md-sync-toggle').toggleClass('active', syncOn);
 		$('.md-preview-toggle').toggleClass('active', previewOn);
 		// Visibility preview di semua container editor
 		$('.markdown-editor-container').toggleClass('md-preview-hidden', !previewOn);
@@ -1120,6 +1123,11 @@ $(document).ready(function () {
 	$(document).off('click.mdhover').on('click.mdhover', '.md-hover-toggle', function () {
 		const next = !getEditorPref('mdHoverSync', true);
 		try { localStorage.setItem('mdHoverSync', next ? '1' : '0'); } catch (e) {}
+		applyEditorLayoutPrefs();
+	});
+	$(document).off('click.mdsync').on('click.mdsync', '.md-sync-toggle', function () {
+		const next = !getEditorPref('mdScrollSync', true);
+		try { localStorage.setItem('mdScrollSync', next ? '1' : '0'); } catch (e) {}
 		applyEditorLayoutPrefs();
 	});
 	$(document).off('click.mdpreview').on('click.mdpreview', '.md-preview-toggle', function () {

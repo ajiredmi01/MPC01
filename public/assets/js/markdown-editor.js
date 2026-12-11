@@ -332,8 +332,16 @@ $(document).ready(function () {
 			}
 		}
 
+		// Toggle "Sync" (localStorage mdScrollSync, bawaan ON): on/off
+		// sinkronisasi gulung caret & seleksi editor → preview. Toggle "Hover"
+		// tetap terpisah khusus pointer. Baca live agar toggle langsung berlaku.
+		function scrollSyncEnabled() {
+			try { return localStorage.getItem('mdScrollSync') !== '0'; } catch (err) { return true; }
+		}
+
 		// Sinkron dari kursor ketik (klik/panah)
 		function scrollPreviewToCaret() {
+			if (!scrollSyncEnabled()) return;
 			const line = ($textarea.val().substring(0, $textarea[0].selectionStart)).split('\n').length - 1;
 			scrollPreviewToLine(line);
 		}
@@ -342,6 +350,7 @@ $(document).ready(function () {
 		// Disebut pada select/mouseup/keyup — berlaku juga utk seleksi drag,
 		// double-click kata, dan seleksi keyboard (Shift+panah).
 		function scrollPreviewToSelection() {
+			if (!scrollSyncEnabled()) return;
 			const ta = $textarea[0];
 			if (ta.selectionStart === ta.selectionEnd) return;
 			const line = ($textarea.val().substring(0, ta.selectionStart)).split('\n').length - 1;

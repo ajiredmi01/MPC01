@@ -290,6 +290,10 @@ class ArticleView {
 									<button type="button" class="btn btn-sm btn-outline-secondary active md-hover-toggle"
 										title="Hover: preview mengikuti gerakan pointer di editor">Hover</button>
 
+									<!-- SYNC: sinkronisasi gulung caret/seleksi editor → preview (on/off) -->
+									<button type="button" class="btn btn-sm btn-outline-secondary active md-sync-toggle"
+										title="Sync: preview menggulung mengikuti kursor/seleksi di editor">Sync</button>
+
 									<!-- PREVIEW: tampil/sembunyikan panel preview -->
 									<button type="button" class="btn btn-sm btn-outline-secondary active md-preview-toggle"
 										title="Tampilkan / sembunyikan panel preview">Preview</button>
@@ -371,6 +375,9 @@ class ArticleView {
 										<!-- HOVER: preview mengikuti pointer editor (on/off) -->
 										<button type="button" class="btn btn-sm btn-outline-secondary active md-hover-toggle"
 											title="Hover: preview mengikuti gerakan pointer di editor">Hover</button>
+										<!-- SYNC: sinkronisasi gulung caret/seleksi editor → preview (on/off) -->
+										<button type="button" class="btn btn-sm btn-outline-secondary active md-sync-toggle"
+											title="Sync: preview menggulung mengikuti kursor/seleksi di editor">Sync</button>
 										<!-- PREVIEW: tampil/sembunyikan panel preview -->
 										<button type="button" class="btn btn-sm btn-outline-secondary active md-preview-toggle"
 											title="Tampilkan / sembunyikan panel preview">Preview</button>
