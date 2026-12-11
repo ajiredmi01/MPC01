@@ -872,6 +872,26 @@ pre.xdebug-var-dump, pre, pre code {
 	color: #fff;
 }
 
+/* Toggle "Versi 2" rapi & tidak menghalangi: kecil, bulat, duduk di BARIS
+   JUDUL header (satu baris dengan tombol tutup) — toolbar markdown tetap
+   di baris sendiri, jadi header tidak bertambah tinggi dan tidak ada
+   elemen yang menutupi editor/preview. */
+#editModal .md-v2-toggle {
+	font-size: 0.78rem;
+	padding: 2px 12px;
+	border-radius: 20px;
+	line-height: 1.5;
+	flex: 0 0 auto;
+}
+#editModal .md-v2-toggle.active {
+	box-shadow: none;
+}
+/* Saat mode Versi-2 aktif, penanda kecil di pojok editor dibuat seminimal
+   mungkin agar tidak mengganggu area teks. */
+#editModal.md-v2 .md-v2-marker {
+	opacity: 0.55;
+}
+
 .markdown-textarea {
 	resize: none;
 	font-family: monospace;

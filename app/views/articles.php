@@ -278,16 +278,19 @@ class ArticleView {
 								<div class="d-flex flex-wrap align-items-center w-100 gap-2">
 									<h5 class="modal-title mb-0 text-nowrap">Edit Artikel</h5>
 
-									<!-- MARKDOWN TOOLBAR - DI SEBELAH KANAN JUDUL -->
-									<div class="markdown-toolbar-container">
-										<?php require APP_PATH .'/app/views/toolbars.php' ?>
-									</div>
-
-									<!-- VERSI-2: mode editor gaya diagnosa (preview scroll sendiri) -->
-									<button type="button" class="btn btn-sm btn-outline-primary ms-auto" id="editMdV2Toggle"
+									<!-- VERSI-2: mode editor gaya diagnosa (preview scroll sendiri).
+										Diletakkan di BARIS JUDUL (sebelum toolbar yang full-width)
+										agar header tetap 2 baris rapi dan tidak memakan ruang
+										editor/preview. -->
+									<button type="button" class="btn btn-sm btn-outline-primary ms-auto md-v2-toggle" id="editMdV2Toggle"
 										title="Versi 2: preview menggulung dirinya sendiri seperti halaman diagnosa">Versi 2</button>
 
 									<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+
+									<!-- MARKDOWN TOOLBAR - BARIS SENDIRI (full width) -->
+									<div class="markdown-toolbar-container">
+										<?php require APP_PATH .'/app/views/toolbars.php' ?>
+									</div>
 								</div>
 							</div>
 							<div class="modal-body">
