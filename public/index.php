@@ -58,6 +58,12 @@ try {
 		    $controller->index();
 		    break;
 
+		case 'preferensi':
+		    require_once APP_PATH . '/app/controllers/PreferenceController.php';
+		    $controller = new PreferenceController();
+		    $controller->index();
+		    break;
+
 // ---- API ROUTES (dengan token auth) -------------------------------------------------------
 		case 'apitoken':
 			// Route: /apitoken/?action=...&token=...

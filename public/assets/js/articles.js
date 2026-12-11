@@ -1099,6 +1099,9 @@ $(document).ready(function () {
 		let saved = null;
 		try { saved = localStorage.getItem('mdV2'); } catch (e) {}
 		if (saved === '1') applyMdV2(true);
+		// PREFERENSI (halaman Preferensi): terapkan ukuran font editor
+		// tersimpan setiap kali modal dibuka.
+		if (typeof window.applyMdEditorPrefs === 'function') window.applyMdEditorPrefs();
 	});
 
 	$(document).on('shown.bs.modal', '#editModal', function () {

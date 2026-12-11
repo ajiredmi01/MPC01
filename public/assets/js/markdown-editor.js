@@ -48,6 +48,25 @@ $(document).ready(function () {
 		reader.readAsDataURL(file);
 	}
 
+	// PREFERENSI (halaman Preferensi): terapkan ukuran font editor dari
+	// localStorage ('mdFontSize', kosong = bawaan). Dipanggil saat init
+	// dan saat preferensi disimpan/di-reset lewat window.applyMdEditorPrefs.
+	function applyEditorFontSize(ta) {
+		if (!ta) return;
+		let fs = null;
+		try { fs = parseInt(localStorage.getItem('mdFontSize'), 10); } catch (e) {}
+		ta.style.fontSize = (fs && fs >= 12 && fs <= 20) ? fs + 'px' : '';
+	}
+	window.applyMdEditorPrefs = function () {
+		$('textarea.markdown-textarea').each(function () {
+			applyEditorFontSize(this);
+		});
+		// Peta baris visual ter-cache per teks — paksa rebuild karena
+		// lebar/tinggi baris visual berubah dengan ukuran font
+		// (handler resize.vmap terpasang di window).
+		$(window).trigger('resize.vmap');
+	};
+
 	window.initMarkdownSplit = function (textareaId, previewId) {
 		const $textarea = $(textareaId);
 		const $preview = $(previewId);
@@ -58,6 +77,12 @@ $(document).ready(function () {
 		// sinkron dijalankan dua kali per event.
 		if ($preview.data('mdSplitInit')) return;
 		$preview.data('mdSplitInit', true);
+
+		// PREFERENSI (halaman Preferensi): ukuran font editor. Kunci cache
+		// vmap menyalin font computed dari textarea, jadi perubahan ukuran
+		// font otomatis ikut mempengaruhi peta baris visual (sinkron tetap
+		// akurat pada ukuran font apa pun).
+		applyEditorFontSize($textarea[0]);
 
 		// GANTI BAGIAN renderFullPreview() JADI INI:
 		function renderFullPreview() {
