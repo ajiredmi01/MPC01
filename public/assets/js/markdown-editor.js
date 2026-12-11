@@ -100,7 +100,12 @@ $(document).ready(function () {
 				// Fallback: marked.parse polos (tanpa custom renderer) agar
 				// output identik dengan jalur normal renderDetailMarkdown —
 				// custom renderer positional lama RUSAK dengan marked v15.
-				html = marked.parse(content, {
+				// Link gambar [alt](src) → ![alt](src), konsisten dgn detail-link.js.
+				const withImgLinks = content.replace(
+					/(?<!!)\[([^\]\n]+)\]\(([^)\s]+?\.(?:png|jpe?g|gif|webp|svg|bmp|avif|ico)(?:\?[^)\s]*)?)\)/gi,
+					'![$1]($2)'
+				);
+				html = marked.parse(withImgLinks, {
 					breaks: true,
 					gfm: true
 				});

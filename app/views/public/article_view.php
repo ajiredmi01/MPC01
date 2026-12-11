@@ -15,6 +15,14 @@ require_once APP_PATH . '/app/lib/Parsedown.php'; // v1.7.4
 $parsedown = new Parsedown();
 $parsedown->setSafeMode(true);
 
+// Link menuju file gambar [alt](src) → gambar ![alt](src), konsisten dengan
+// renderDetailMarkdown (detail-link.js) di preview editor & modal detail admin.
+$htmlContent = preg_replace(
+    '/(?<!!)\[([^\]\n]+)\]\(([^)\s]+?\.(?:png|jpe?g|gif|webp|svg|bmp|avif|ico)(?:\?[^)\s]*)?)\)/i',
+    '![$1]($2)',
+    $htmlContent
+);
+
 // SUDAH DIPARSE WIKI LINK DI CONTROLLER → LANGSUNG MARKDOWN
 
 $htmlContent = remove_hidden_content($article['content']);
