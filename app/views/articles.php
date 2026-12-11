@@ -287,8 +287,8 @@ class ArticleView {
 										title="Versi 2: preview menggulung dirinya sendiri seperti halaman diagnosa">Versi 2</button>
 
 									<!-- HOVER: preview mengikuti pointer editor (on/off) -->
-									<button type="button" class="btn btn-sm btn-outline-secondary active md-hover-toggle"
-										title="Hover: preview mengikuti gerakan pointer di editor">Hover</button>
+									<button type="button" class="btn btn-sm btn-outline-secondary md-hover-toggle"
+										title="Hover: preview mengikuti gerakan pointer di editor (bawaan mati)">Hover</button>
 
 									<!-- SYNC: saklar utama sinkronisasi gulung editor → preview (on/off) -->
 									<button type="button" class="btn btn-sm btn-outline-secondary active md-sync-toggle"
@@ -373,8 +373,8 @@ class ArticleView {
 									<h5 class="modal-title mb-0">Tambah Artikel Baru</h5>
 									<div class="d-flex align-items-center gap-2">
 										<!-- HOVER: preview mengikuti pointer editor (on/off) -->
-										<button type="button" class="btn btn-sm btn-outline-secondary active md-hover-toggle"
-											title="Hover: preview mengikuti gerakan pointer di editor">Hover</button>
+										<button type="button" class="btn btn-sm btn-outline-secondary md-hover-toggle"
+											title="Hover: preview mengikuti gerakan pointer di editor (bawaan mati)">Hover</button>
 										<!-- SYNC: saklar utama sinkronisasi gulung editor → preview (on/off) -->
 										<button type="button" class="btn btn-sm btn-outline-secondary active md-sync-toggle"
 											title="Sync (utama): on/off SEMUA sinkronisasi gulung preview — caret, seleksi, dan hover">Sync</button>

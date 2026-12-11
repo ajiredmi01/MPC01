@@ -429,9 +429,10 @@ $(document).ready(function () {
 		let pendingPointerTimer = null;
 		function hoverSyncEnabled() {
 			// Toggle "Hover" di baris judul modal (localStorage mdHoverSync,
-			// bawaan ON). Baca live agar perubahan toggle langsung berlaku
-			// tanpa init ulang editor.
-			try { return localStorage.getItem('mdHoverSync') !== '0'; } catch (err) { return true; }
+			// bawaan OFF: preview hanya mengikuti caret/seleksi — scroll mouse
+			// (roda/drag scrollbar) tidak boleh menggulung preview). Baca live
+			// agar perubahan toggle langsung berlaku tanpa init ulang editor.
+			try { return localStorage.getItem('mdHoverSync') === '1'; } catch (err) { return false; }
 		}
 		function processPointer(e) {
 			// Sync adalah MASTER switch: OFF = SEMUA sinkronisasi otomatis mati,
