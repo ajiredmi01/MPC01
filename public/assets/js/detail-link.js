@@ -28,6 +28,15 @@
 	    if (!md) return '-';
 	    let processed = md;
 
+	    // === 0. Link menuju file gambar [alt](src) → gambar ![alt](src) ===
+	    // Pola markdown "[alt gambar](src)" tanpa tanda seru tetap dirender
+	    // sebagai gambar bila src berakhiran ekstensi gambar, sehingga konsisten
+	    // dengan pola "![alt gambar](src)" yang sudah standar.
+	    processed = processed.replace(
+	        /(?<!!)\[([^\]\n]+)\]\(([^)\s]+?\.(?:png|jpe?g|gif|webp|svg|bmp|avif|ico)(?:\?[^)\s]*)?)\)/gi,
+	        '![$1]($2)'
+	    );
+
 	    // === 1. [[Nama::ID]] → PRIORITAS PERTAMA (sebelum [[Judul]]) ===
 	    //processed = processed.replace(/\[\[([^\]:]+)::(\d+)\]\]/g, (match, name, id) => {
     	processed = processed.replace(/\[\[([^\]:]+)::([0-9a-z\-]+)\]\]/gi, (match, name, id) => {
