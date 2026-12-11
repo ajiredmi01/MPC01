@@ -1534,6 +1534,7 @@ function openDetailModal(id) {
 
 		renderMarkdownWithRelated(processed, id).then(finalHtml => {
 			$('#detailContent').html(finalHtml);
+			if (window.upgradeImageLinks) window.upgradeImageLinks(document.getElementById('detailContent'));
 
 			// === BARIS BARU: PASTIKAN SCROLL KE ATAS ===
 			const $modalBody = $('#detailModal .modal-body');
@@ -1883,6 +1884,7 @@ $(document).on('click', '#backFromDetailBtn', function () {
 
 			renderMarkdownWithRelated(processed, prevId).then(finalHtml => {
 				$('#detailContent').html(finalHtml);
+				if (window.upgradeImageLinks) window.upgradeImageLinks(document.getElementById('detailContent'));
 
 				// Scroll ke atas
 				const $modalBody = $('#detailModal .modal-body');

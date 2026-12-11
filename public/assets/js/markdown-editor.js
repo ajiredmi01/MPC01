@@ -114,6 +114,12 @@ $(document).ready(function () {
 			$preview.html(html);
 			previewVersion++;
 
+			// Upgrade link gambar tanpa ekstensi (mis. images.openai.com, unsplash)
+			// menjadi <img> — cek runtime via preload Image.
+			if (typeof window.upgradeImageLinks === 'function') {
+				window.upgradeImageLinks($preview[0]);
+			}
+
 			// RENDER KATEX SETELAH PREVIEW TAMPIL
 			setTimeout(() => {
 				if (typeof window.renderKaTeX === 'function') {
