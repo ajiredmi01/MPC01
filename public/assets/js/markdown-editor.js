@@ -349,6 +349,55 @@ $(document).ready(function () {
 			scrollPreviewToLine(line);
 		}
 
+		// HANYA highlight (tanpa menggulung preview) — dipakai saat editor
+		// di-scroll mouse: preview tidak boleh ikut bergulir.
+		function highlightOnlyLine(line) {
+			const map = getLineMap();
+			if (!map.length) return;
+			let target = map[0];
+			for (let i = 0; i < map.length; i++) {
+				if (map[i].start <= line) target = map[i];
+				else break;
+			}
+			const el2 = refineTarget(target.el, line);
+			$preview.children().removeClass('active');
+			$preview.find('.active').removeClass('active');
+			el2.classList.add('active');
+			window.__debugLastHighlight = { line: line };
+		}
+
+		// EDITOR DI-SCROLL (roda mouse / drag scrollbar) → preview HANYA
+		// mengganti highlight, TIDAK menggulung. Target highlight:
+		//  - blok caret, bila caret masih terlihat di viewport editor;
+		//  - blok baris TERATAS yang terlihat, bila caret sudah tergulung keluar.
+		$textarea.off('scroll.hl').on('scroll.hl', function () {
+			if (!scrollSyncEnabled()) return;
+			const ta = $textarea[0];
+			const cs = window.getComputedStyle(ta);
+			let lh = parseFloat(cs.lineHeight);
+			if (isNaN(lh)) lh = (parseFloat(cs.fontSize) || 16) * 1.5;
+			const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.borderTopWidth) || 0);
+			const topRow = Math.max(0, Math.floor((ta.scrollTop + pad) / lh));
+			const bottomRow = Math.max(0, Math.floor((ta.scrollTop + (ta.clientHeight || 0) - pad) / lh));
+			// Baris sumber caret → baris visual (soft-wrap bisa memecah baris)
+			const caretLine = ($textarea.val().substring(0, ta.selectionStart)).split('\n').length - 1;
+			const vmap = getVisualMap();
+			let caretRow = caretLine;
+			if (vmap && vmap.length) {
+				for (let r = 0; r < vmap.length; r++) {
+					if (vmap[r].line === caretLine) { caretRow = r; break; }
+				}
+			}
+			let line;
+			if (caretRow >= topRow && caretRow <= bottomRow) {
+				line = caretLine; // caret terlihat → highlight tetap di caret
+			} else {
+				line = topRow;
+				if (vmap && vmap.length) line = vmap[Math.min(topRow, vmap.length - 1)].line;
+			}
+			highlightOnlyLine(line);
+		});
+
 		// TEKS TER-SELECT: baris PERTAMA seleksi tampil di paling atas preview.
 		// Disebut pada select/mouseup/keyup — berlaku juga utk seleksi drag,
 		// double-click kata, dan seleksi keyboard (Shift+panah).
