@@ -127,7 +127,10 @@ $(document).ready(function () {
 				}
 			}, 100);
 
-			scrollPreviewToCaret();
+			// Sinkronisasi pasca-render HANYA saat Sync ON — dengan Sync OFF,
+			// render (mengetik/buka modal) tidak boleh meng-highlight atau
+			// menggulung preview sama sekali.
+			if (scrollSyncEnabled()) scrollPreviewToCaret();
 		}
 
 		// Normalisasi teks untuk pencocokan source vs preview
