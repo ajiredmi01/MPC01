@@ -854,14 +854,16 @@ pre.xdebug-var-dump, pre, pre code {
 	color: #fff;
 }
 
-/* Toggle "Versi 2" / "Hover" / "Preview" rapi & tidak menghalangi: kecil,
-   bulat, duduk di BARIS JUDUL header (satu baris dengan tombol tutup) —
-   toolbar markdown tetap di baris sendiri, jadi header tidak bertambah
+/* Toggle "Versi 2" / "Hover" / "Sync" / "Preview" rapi & tidak menghalangi:
+   kecil, bulat, duduk di BARIS JUDUL header (satu baris dengan tombol tutup)
+   — toolbar markdown tetap di baris sendiri, jadi header tidak bertambah
    tinggi dan tidak ada elemen yang menutupi editor/preview. */
 #editModal .md-v2-toggle,
 #editModal .md-hover-toggle,
+#editModal .md-sync-toggle,
 #editModal .md-preview-toggle,
 #createModal .md-hover-toggle,
+#createModal .md-sync-toggle,
 #createModal .md-preview-toggle {
 	font-size: 0.78rem;
 	padding: 2px 12px;
@@ -871,14 +873,18 @@ pre.xdebug-var-dump, pre, pre code {
 }
 #editModal .md-v2-toggle.active,
 #editModal .md-hover-toggle.active,
+#editModal .md-sync-toggle.active,
 #editModal .md-preview-toggle.active,
 #createModal .md-hover-toggle.active,
+#createModal .md-sync-toggle.active,
 #createModal .md-preview-toggle.active {
 	box-shadow: none;
 }
 #editModal .md-hover-toggle.active,
+#editModal .md-sync-toggle.active,
 #editModal .md-preview-toggle.active,
 #createModal .md-hover-toggle.active,
+#createModal .md-sync-toggle.active,
 #createModal .md-preview-toggle.active {
 	background-color: #6c757d;
 	color: #fff;
