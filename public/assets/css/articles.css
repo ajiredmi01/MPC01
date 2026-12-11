@@ -895,6 +895,41 @@ pre.xdebug-var-dump, pre, pre code {
 	max-width: 100% !important;
 }
 
+/* Toggle "Preview" OFF → editor FIT HEIGHT: rantai flex yang sama dengan
+   mode Versi-2 — modal-body/form jadi kolom flex dan editor-slot tumbuh
+   mengisi SISA ruang modal (tidak lagi terkunci 400px). Class .md-preview-off
+   dipasang JS di #editModal/#createModal oleh applyEditorLayoutPrefs(). */
+#editModal.md-preview-off .modal-body,
+#createModal.md-preview-off .modal-body {
+	display: flex;
+	flex-direction: column;
+}
+#editModal.md-preview-off .modal-body > form,
+#createModal.md-preview-off .modal-body > form {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-height: 0;
+}
+#editModal.md-preview-off .md-editor-slot,
+#createModal.md-preview-off .md-editor-slot {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+#editModal.md-preview-off .markdown-editor-container,
+#createModal.md-preview-off .markdown-editor-container {
+	flex: 1 1 auto;
+	height: auto;
+	min-height: 320px;
+	width: 100%;
+}
+#editModal.md-preview-off .markdown-textarea,
+#createModal.md-preview-off .markdown-textarea {
+	height: 100%;
+}
+
 .markdown-textarea {
 	resize: none;
 	font-family: monospace;

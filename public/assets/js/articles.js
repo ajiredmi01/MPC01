@@ -1111,6 +1111,9 @@ $(document).ready(function () {
 		$('.md-preview-toggle').toggleClass('active', previewOn);
 		// Visibility preview di semua container editor
 		$('.markdown-editor-container').toggleClass('md-preview-hidden', !previewOn);
+		// Editor fit-height: tandai modal agar CSS merentangkan editor
+		// mengisi sisa ruang modal saat preview disembunyikan.
+		$('#editModal, #createModal').toggleClass('md-preview-off', !previewOn);
 		// Lebar textarea berubah (full width saat preview sembunyi) → rebuild peta visual
 		$(window).trigger('resize.vmap');
 	}
