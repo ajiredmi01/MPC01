@@ -431,7 +431,9 @@ $(document).ready(function () {
 			try { return localStorage.getItem('mdHoverSync') !== '0'; } catch (err) { return true; }
 		}
 		function processPointer(e) {
-			if (!hoverSyncEnabled()) return;
+			// Sync adalah MASTER switch: OFF = SEMUA sinkronisasi otomatis mati,
+			// termasuk pointer (Hover). Hover hanya relevan saat Sync ON.
+			if (!scrollSyncEnabled() || !hoverSyncEnabled()) return;
 			const ta = $textarea[0];
 			// Ada teks ter-select → preview mengikuti seleksi, bukan pointer
 			if (ta.selectionStart !== ta.selectionEnd) return;
