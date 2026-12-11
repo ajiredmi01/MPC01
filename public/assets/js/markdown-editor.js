@@ -415,7 +415,14 @@ $(document).ready(function () {
 		let lastPointerSync = 0;
 		let pendingPointerEvent = null;
 		let pendingPointerTimer = null;
+		function hoverSyncEnabled() {
+			// Toggle "Hover" di baris judul modal (localStorage mdHoverSync,
+			// bawaan ON). Baca live agar perubahan toggle langsung berlaku
+			// tanpa init ulang editor.
+			try { return localStorage.getItem('mdHoverSync') !== '0'; } catch (err) { return true; }
+		}
 		function processPointer(e) {
+			if (!hoverSyncEnabled()) return;
 			const ta = $textarea[0];
 			// Ada teks ter-select → preview mengikuti seleksi, bukan pointer
 			if (ta.selectionStart !== ta.selectionEnd) return;

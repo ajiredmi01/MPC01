@@ -854,19 +854,45 @@ pre.xdebug-var-dump, pre, pre code {
 	color: #fff;
 }
 
-/* Toggle "Versi 2" rapi & tidak menghalangi: kecil, bulat, duduk di BARIS
-   JUDUL header (satu baris dengan tombol tutup) — toolbar markdown tetap
-   di baris sendiri, jadi header tidak bertambah tinggi dan tidak ada
-   elemen yang menutupi editor/preview. */
-#editModal .md-v2-toggle {
+/* Toggle "Versi 2" / "Hover" / "Preview" rapi & tidak menghalangi: kecil,
+   bulat, duduk di BARIS JUDUL header (satu baris dengan tombol tutup) —
+   toolbar markdown tetap di baris sendiri, jadi header tidak bertambah
+   tinggi dan tidak ada elemen yang menutupi editor/preview. */
+#editModal .md-v2-toggle,
+#editModal .md-hover-toggle,
+#editModal .md-preview-toggle,
+#createModal .md-hover-toggle,
+#createModal .md-preview-toggle {
 	font-size: 0.78rem;
 	padding: 2px 12px;
 	border-radius: 20px;
 	line-height: 1.5;
 	flex: 0 0 auto;
 }
-#editModal .md-v2-toggle.active {
+#editModal .md-v2-toggle.active,
+#editModal .md-hover-toggle.active,
+#editModal .md-preview-toggle.active,
+#createModal .md-hover-toggle.active,
+#createModal .md-preview-toggle.active {
 	box-shadow: none;
+}
+#editModal .md-hover-toggle.active,
+#editModal .md-preview-toggle.active,
+#createModal .md-hover-toggle.active,
+#createModal .md-preview-toggle.active {
+	background-color: #6c757d;
+	color: #fff;
+}
+
+/* Toggle "Preview" OFF: panel preview disembunyikan, textarea memakai
+   lebar penuh container. Panel preview LINK (hidden-initial) ikut disembunyikan
+   juga; saat toggle ON kembali, keadaan panel masing-masing pulih normal. */
+.markdown-editor-container.md-preview-hidden .markdown-preview-panel {
+	display: none !important;
+}
+.markdown-editor-container.md-preview-hidden > div:first-child {
+	flex: 0 0 100% !important;
+	max-width: 100% !important;
 }
 
 .markdown-textarea {
