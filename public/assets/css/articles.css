@@ -849,24 +849,6 @@ pre.xdebug-var-dump, pre, pre code {
 	overflow-y: auto !important;
 }
 
-/* Penanda mode versi-2 di pojok kanan atas editor */
-.md-v2-marker {
-	display: none;
-	position: absolute;
-	top: 4px;
-	right: 8px;
-	z-index: 10;
-	font-size: 0.65rem;
-	opacity: 0.85;
-	pointer-events: none;
-}
-#editModal.md-v2 .md-v2-marker {
-	display: inline-block;
-}
-#editModal .markdown-preview-panel,
-#createModal .markdown-preview-panel {
-	position: relative;
-}
 #editModal #editMdV2Toggle.active {
 	background-color: #0d6efd;
 	color: #fff;
@@ -885,11 +867,6 @@ pre.xdebug-var-dump, pre, pre code {
 }
 #editModal .md-v2-toggle.active {
 	box-shadow: none;
-}
-/* Saat mode Versi-2 aktif, penanda kecil di pojok editor dibuat seminimal
-   mungkin agar tidak mengganggu area teks. */
-#editModal.md-v2 .md-v2-marker {
-	opacity: 0.55;
 }
 
 .markdown-textarea {
