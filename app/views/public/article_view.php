@@ -51,6 +51,8 @@ $htmlContent = str_replace('<a ', '<a class="text-primary fw-medium" ', $htmlCon
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css">
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/contrib/auto-render.min.js"></script>
+    <!-- Upgrade link gambar tanpa ekstensi (mis. images.openai.com, unsplash) menjadi <img> -->
+    <script defer src="<?= ASSETS_URL ?>js/md-image-link.js?v=<?= time() ?>"></script>
     <script>
         document.addEventListener("DOMContentLoaded", function () {
             var target = document.querySelector(".article-content");
@@ -423,4 +425,13 @@ $htmlContent = str_replace('<a ', '<a class="text-primary fw-medium" ', $htmlCon
             div.textContent = text;
             return div.innerHTML;
         }
+    </script>
+
+    <!-- Jalankan upgrade link-gambar di konten artikel publik -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof window.upgradeImageLinks === 'function') {
+                window.upgradeImageLinks(document.querySelector('.article-content'));
+            }
+        });
     </script>
