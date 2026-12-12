@@ -1046,3 +1046,29 @@ body.md-syntax-off .md-hl-wrap > textarea.markdown-textarea { color: inherit; }
 .md-hl-katex { color: #1864ab; }
 .md-hl-quote { color: #868e96; font-style: italic; }
 .md-hl-list { color: #1971c2; font-weight: 700; }
+
+/* =====================================================================
+   === KLIK CARET: preview menggulung DIRINYA, bukan modal/editor ===
+   Konstrain tinggi kolom editor/preview di SEMUA mode (termasuk Versi 1).
+   Tanpa ini, panel preview memuai setinggi isi sehingga tidak bisa
+   scroll internal; fallback lama pun menggulung modal-body — akibatnya
+   seluruh modal (termasuk editor) ikut bergeser saat baris diklik dan
+   highlight tidak pernah terlihat di jendela preview.
+   ===================================================================== */
+#editModal .markdown-editor-container > .col-12,
+#editModal .markdown-editor-container > .col-md-6,
+#createModal .markdown-editor-container > .col-12,
+#createModal .markdown-editor-container > .col-md-6 {
+	min-height: 0;
+	height: 100%;
+}
+#editModal .markdown-textarea,
+#createModal .markdown-textarea {
+	height: 100%;
+}
+#editModal .markdown-preview-panel,
+#createModal .markdown-preview-panel {
+	height: 100%;
+	max-height: 100%;
+	overflow-y: auto !important;
+}
