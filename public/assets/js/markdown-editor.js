@@ -51,12 +51,122 @@ $(document).ready(function () {
 	// PREFERENSI (halaman Preferensi): terapkan ukuran font editor dari
 	// localStorage ('mdFontSize', kosong = bawaan). Dipanggil saat init
 	// dan saat preferensi disimpan/di-reset lewat window.applyMdEditorPrefs.
+	// Layer pewarnaan sintaks ikut disamakan agar overlay tetap presisi.
 	function applyEditorFontSize(ta) {
 		if (!ta) return;
 		let fs = null;
 		try { fs = parseInt(localStorage.getItem('mdFontSize'), 10); } catch (e) {}
 		ta.style.fontSize = (fs && fs >= 12 && fs <= 20) ? fs + 'px' : '';
+		const layer = ta.previousElementSibling;
+		if (layer && layer.classList && layer.classList.contains('md-hl-layer')) {
+			layer.style.fontSize = ta.style.fontSize;
+		}
 	}
+
+	// ====== PEWARNAAN SINTAKS MARKDOWN (overlay, bahasa tetap markdown) ======
+	// Panel editor tetap textarea markdown ASLI (isi tidak pernah berubah).
+	// Teks textarea dibuat transparan; di belakangnya ada layer <pre> yang
+	// merender teks YANG SAMA dengan pewarnaan sintaks. Sinkron scroll & font
+	// menjaga overlay presisi. Toggle "Warna" (localStorage mdSyntaxColor).
+	function escapeHtml(s) {
+		return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+	}
+	function highlightMarkdown(src) {
+		const lines = escapeHtml(src).split('\n');
+		let inFence = false;
+		const out = lines.map(function (raw) {
+			const line = raw;
+			// Code fence ``` ... ```
+			if (/^\s*```/.test(line)) {
+				inFence = !inFence;
+				return '<span class="md-hl-fence">' + line + '</span>';
+			}
+			if (inFence) return '<span class="md-hl-fencebody">' + line + '</span>';
+			// Heading # .. ######
+			let m = line.match(/^(#{1,6})(\s+)(.*)$/);
+			if (m) {
+				return '<span class="md-hl-hmark">' + m[1] + '</span>' + m[2] + '<span class="md-hl-htext">' + m[3] + '</span>';
+			}
+			// Blockquote >
+			if (/^\s*&gt;/.test(line)) return '<span class="md-hl-quote">' + line + '</span>';
+			let s = line;
+			// Marker list - * + / 1.
+			s = s.replace(/^([ \t]*)([-*+])(\s+)/, '$1<span class="md-hl-list">$2</span>$3');
+			s = s.replace(/^([ \t]*)(\d{1,3}\.)(\s+)/, '$1<span class="md-hl-list">$2</span>$3');
+			// Inline code `code` (lindungi dulu agar tidak tersentuh rule lain)
+			const codes = [];
+			s = s.replace(/`[^`]*`/g, function (mm) {
+				codes.push(mm);
+				return '\u0000' + (codes.length - 1) + '\u0000';
+			});
+			// Gambar ![alt](src)
+			s = s.replace(/!\[([^\]]*)\]\(([^)]*)\)/g, '<span class="md-hl-img">![$1]($2)</span>');
+			// Link [teks](url)
+			s = s.replace(/\[([^\]]*)\]\(([^)]*)\)/g, '<span class="md-hl-lt">[$1]</span><span class="md-hl-lu">($2)</span>');
+			// Wiki-link [[...]] / [[Nama::id]]
+			s = s.replace(/\[\[([^\]]+)\]\]/g, '<span class="md-hl-wiki">[[$1]]</span>');
+			// KaTeX $$..$$ dan $..$
+			s = s.replace(/\$\$[^$]+\$\$/g, '<span class="md-hl-katex">$&</span>');
+			s = s.replace(/(^|\s)\$[^$\s][^$]*\$(?=\s|$)/g, '<span class="md-hl-katex">$&</span>');
+			// Bold **x** / __x__ (marker merah, isi tebal)
+			s = s.replace(/(\*\*|__)([^*_]+)\1/g, '<span class="md-hl-bm">$1</span><b>$2</b><span class="md-hl-bm">$1</span>');
+			// Italic *x* / _x_ (marker hijau, isi miring)
+			s = s.replace(/(^|[^*])(\*)([^*\s][^*]*)\*(?![*])/g, '$1<span class="md-hl-im">$2</span><i>$3</i><span class="md-hl-im">*</span>');
+			// Kembalikan inline code
+			s = s.replace(/\u0000(\d+)\u0000/g, function (mm, i) {
+				return '<span class="md-hl-code">' + codes[+i] + '</span>';
+			});
+			return s;
+		}).join('\n');
+		// pre-wrap memakan satu \n di akhir — tambah satu baris kosong agar
+		// tinggi layer = tinggi teks textarea persis.
+		return out + '\n';
+	}
+	function syncHlLayer($ta) {
+		const ta = $ta[0];
+		const layer = ta.previousElementSibling;
+		if (!layer || !layer.classList || !layer.classList.contains('md-hl-layer')) return;
+		layer.innerHTML = highlightMarkdown($ta.val() || '');
+		layer.scrollTop = ta.scrollTop;
+		layer.scrollLeft = ta.scrollLeft;
+	}
+	function initSyntaxLayer($ta) {
+		const ta = $ta[0];
+		if ($ta.data('mdHlInit')) return;
+		$ta.data('mdHlInit', true);
+		// Bungkus textarea: wrap relative berisi layer + textarea
+		const wrap = document.createElement('div');
+		wrap.className = 'md-hl-wrap';
+		const layer = document.createElement('pre');
+		layer.className = 'md-hl-layer';
+		layer.setAttribute('aria-hidden', 'true');
+		ta.parentNode.insertBefore(wrap, ta);
+		wrap.appendChild(layer);
+		wrap.appendChild(ta);
+		syncHlLayer($ta);
+		// Sinkron ukuran font dari Preferensi (applyEditorFontSize dipanggil
+		// SEBELUM layer dibuat, jadi terapkan ulang di sini).
+		applyEditorFontSize(ta);
+		// Sinkron scroll: layer mengikuti gulungan textarea
+		$ta.on('scroll.hlsync', function () {
+			layer.scrollTop = ta.scrollTop;
+			layer.scrollLeft = ta.scrollLeft;
+		});
+		// Sinkron isi saat mengetik (debounce ringan)
+		let hlTimer = null;
+		$ta.on('input.hl', function () {
+			clearTimeout(hlTimer);
+			hlTimer = setTimeout(function () { syncHlLayer($ta); }, 120);
+		});
+	}
+	// Toggle "Warna" — dipanggil articles.js saat modal dibuka / tombol diklik.
+	window.applyMdSyntaxColor = function () {
+		let on = true;
+		try { on = localStorage.getItem('mdSyntaxColor') !== '0'; } catch (e) {}
+		$('body').toggleClass('md-syntax-off', !on);
+		$('.md-color-toggle').toggleClass('active', on);
+		$('.markdown-textarea').each(function () { syncHlLayer($(this)); });
+	};
 	window.applyMdEditorPrefs = function () {
 		$('textarea.markdown-textarea').each(function () {
 			applyEditorFontSize(this);
@@ -83,6 +193,10 @@ $(document).ready(function () {
 		// font otomatis ikut mempengaruhi peta baris visual (sinkron tetap
 		// akurat pada ukuran font apa pun).
 		applyEditorFontSize($textarea[0]);
+
+		// PEWARNAAN SINTAKS: layer overlay di belakang textarea (bahasa tetap
+		// markdown, isi textarea tidak pernah diubah).
+		initSyntaxLayer($textarea);
 
 		// GANTI BAGIAN renderFullPreview() JADI INI:
 		function renderFullPreview() {

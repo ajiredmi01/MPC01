@@ -1136,6 +1136,12 @@ $(document).ready(function () {
 		try { localStorage.setItem('mdPreviewShow', next ? '1' : '0'); } catch (e) {}
 		applyEditorLayoutPrefs();
 	});
+	$(document).off('click.mdcolor').on('click.mdcolor', '.md-color-toggle', function () {
+		let next = true;
+		try { next = localStorage.getItem('mdSyntaxColor') !== '0' ? false : true; } catch (e) {}
+		try { localStorage.setItem('mdSyntaxColor', next ? '1' : '0'); } catch (e) {}
+		if (typeof window.applyMdSyntaxColor === 'function') window.applyMdSyntaxColor();
+	});
 	$(document).on('shown.bs.modal.mdv2', '#editModal', function () {
 		let saved = null;
 		try { saved = localStorage.getItem('mdV2'); } catch (e) {}
@@ -1145,6 +1151,8 @@ $(document).ready(function () {
 		if (typeof window.applyMdEditorPrefs === 'function') window.applyMdEditorPrefs();
 		// Toggle Hover & Preview: sinkronkan status tombol + visibility preview.
 		applyEditorLayoutPrefs();
+		// Toggle "Warna" (pewarnaan sintaks panel editor).
+		if (typeof window.applyMdSyntaxColor === 'function') window.applyMdSyntaxColor();
 	});
 
 	$(document).on('shown.bs.modal', '#editModal', function () {
@@ -1170,6 +1178,7 @@ $(document).ready(function () {
 			initMarkdownSplit('#addContent', '#addContent-preview'); // GANTI INI
 			// Toggle Hover & Preview: sinkronkan status tombol + visibility
 			applyEditorLayoutPrefs();
+			if (typeof window.applyMdSyntaxColor === 'function') window.applyMdSyntaxColor();
 			$('#addOwner').focus();
 			
 			// Reset and update character count

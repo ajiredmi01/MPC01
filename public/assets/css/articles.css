@@ -987,3 +987,62 @@ pre.xdebug-var-dump, pre, pre code {
 .comment-item.reply-comment .card-body {
 	font-size: 0.9em;
 }
+/* ====== PEWARNAAN SINTAKS MARKDOWN (overlay di panel editor) ======
+   Teks textarea dibuat transparan; layer <pre> di belakangnya merender
+   teks yang sama dengan warna sintaks. Isi textarea TIDAK pernah diubah
+   (bahasa tetap markdown). Toggle "Warna" (mdSyntaxColor, bawaan ON). */
+.md-hl-wrap {
+	position: relative;
+	height: 100%;
+	min-height: inherit;
+}
+.md-hl-wrap .md-hl-layer {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	overflow: hidden;
+	padding: .375rem .75rem;
+	font-family: monospace;
+	line-height: 1.5;
+	white-space: pre-wrap;
+	word-break: break-word;
+	overflow-wrap: break-word;
+	background: #fff;
+	color: #212529;
+	pointer-events: none;
+	z-index: 1;
+	tab-size: 4;
+}
+.md-hl-wrap > textarea.markdown-textarea {
+	position: relative;
+	z-index: 2;
+	color: transparent;
+	caret-color: #212529;
+	background: transparent;
+	line-height: 1.5;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+	tab-size: 4;
+}
+.md-hl-wrap > textarea.markdown-textarea::placeholder {
+	color: #6c757d;
+}
+/* Toggle "Warna" OFF → layer disembunyikan, teks markdown polos kembali */
+body.md-syntax-off .md-hl-wrap .md-hl-layer { display: none; }
+body.md-syntax-off .md-hl-wrap > textarea.markdown-textarea { color: inherit; }
+
+/* Palet pewarnaan sintaks (nuansa GitHub) */
+.md-hl-hmark { color: #e8590c; font-weight: 700; }
+.md-hl-htext { color: #1a1b1e; font-weight: 700; }
+.md-hl-bm { color: #d6336c; }
+.md-hl-im { color: #2b8a3e; }
+.md-hl-code { background: #f1f3f5; color: #c92a2a; border-radius: 3px; }
+.md-hl-fence { color: #495057; background: #f1f3f5; }
+.md-hl-fencebody { color: #343a40; background: #f8f9fa; }
+.md-hl-lt { color: #1971c2; }
+.md-hl-lu { color: #5f9fd4; }
+.md-hl-img { color: #0ca678; }
+.md-hl-wiki { color: #7048e8; font-weight: 600; }
+.md-hl-katex { color: #1864ab; }
+.md-hl-quote { color: #868e96; font-style: italic; }
+.md-hl-list { color: #1971c2; font-weight: 700; }
