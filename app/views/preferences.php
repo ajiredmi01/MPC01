@@ -1,8 +1,8 @@
 <?php
 // app/views/preferences.php — Halaman Preferensi
-// - Versi editor        : Versi 1 (standar) / Versi 2 (gaya diagnosa)
+// - Versi editor        : Versi 1 (standar) / Versi 2 (gaya diagnosa) / Versi 3 (gaya diagnosa penuh)
 // - Ukuran font editor  : slider 12-20px (bawaan bila tidak diatur)
-// Disimpan di localStorage (mdV2, mdFontSize) dan dibaca ulang oleh
+// Disimpan di localStorage (mdV2, mdV3, mdFontSize) dan dibaca ulang oleh
 // markdown-editor.js / articles.js saat modal editor dibuka.
 ?>
 <!DOCTYPE html>
@@ -53,13 +53,19 @@
                                 Versi 1 <span class="text-muted small">&mdash; standar: modal-body yang menggulung preview</span>
                             </label>
                         </div>
-                        <div class="form-check mb-1">
+                        <div class="form-check">
                             <input class="form-check-input" type="radio" name="prefEditorVersion" id="prefVersion2" value="2">
                             <label class="form-check-label" for="prefVersion2">
                                 Versi 2 <span class="text-muted small">&mdash; gaya diagnosa: panel preview menggulung dirinya sendiri</span>
                             </label>
                         </div>
-                        <div class="text-muted small mb-3">Berlaku untuk modal EDIT artikel. Tombol "Versi 2" di header modal tetap bisa mengganti sementara.</div>
+                        <div class="form-check mb-1">
+                            <input class="form-check-input" type="radio" name="prefEditorVersion" id="prefVersion3" value="3">
+                            <label class="form-check-label" for="prefVersion3">
+                                Versi 3 <span class="text-muted small">&mdash; gaya diagnosa penuh: split 50/50, tipografi diagnosa, tanpa distraksi</span>
+                            </label>
+                        </div>
+                        <div class="text-muted small mb-3">Berlaku untuk modal EDIT dan CREATE artikel. Tombol "Versi 2" / "Versi 3" di header modal tetap bisa mengganti sementara.</div>
 
                         <hr>
 
@@ -88,7 +94,7 @@ Paragraf contoh untuk menilai kenyamanan ukuran huruf pada kolom editor markdown
     <script>
     (function () {
         var DEFAULT_FS = 14;
-        var $v1 = $('#prefVersion1'), $v2 = $('#prefVersion2');
+        var $v1 = $('#prefVersion1'), $v2 = $('#prefVersion2'), $v3 = $('#prefVersion3');
         var $range = $('#prefFontSize'), $label = $('#prefFontSizeLabel'), $sample = $('#prefFontSample');
 
         function readLS(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
@@ -100,8 +106,10 @@ Paragraf contoh untuk menilai kenyamanan ukuran huruf pada kolom editor markdown
             $sample.css('font-size', px + 'px');
         }
 
-        // Muat preferensi tersimpan
-        if (readLS('mdV2') === '1') $v2.prop('checked', true); else $v1.prop('checked', true);
+        // Muat preferensi tersimpan (mdV3 lebih spesifik daripada mdV2)
+        if (readLS('mdV3') === '1') $v3.prop('checked', true);
+        else if (readLS('mdV2') === '1') $v2.prop('checked', true);
+        else $v1.prop('checked', true);
         var savedFs = parseInt(readLS('mdFontSize'), 10);
         if (!isNaN(savedFs) && savedFs >= 12 && savedFs <= 20) $range.val(savedFs);
         renderFont();
@@ -109,7 +117,9 @@ Paragraf contoh untuk menilai kenyamanan ukuran huruf pada kolom editor markdown
         $range.on('input', renderFont);
 
         $('#btnSavePrefs').on('click', function () {
-            writeLS('mdV2', $v2.is(':checked') ? '1' : '0');
+            var v3on = $v3.is(':checked');
+            writeLS('mdV3', v3on ? '1' : '0');
+            writeLS('mdV2', (!v3on && $v2.is(':checked')) ? '1' : '0');
             var px = parseInt($range.val(), 10);
             writeLS('mdFontSize', (px === DEFAULT_FS) ? null : String(px));
             // Modal yang sedang terbuka (bila ada) langsung mengikuti
@@ -121,6 +131,7 @@ Paragraf contoh untuk menilai kenyamanan ukuran huruf pada kolom editor markdown
 
         $('#btnResetPrefs').on('click', function () {
             writeLS('mdV2', '0');
+            writeLS('mdV3', '0');
             writeLS('mdFontSize', null);
             $v1.prop('checked', true);
             $range.val(DEFAULT_FS);
