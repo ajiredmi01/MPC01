@@ -69,7 +69,9 @@ $(document).ready(function () {
 	// merender teks YANG SAMA dengan pewarnaan sintaks. Sinkron scroll & font
 	// menjaga overlay presisi. Toggle "Warna" (localStorage mdSyntaxColor).
 	function escapeHtml(s) {
-		return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+		// \u0000 dipakai sebagai placeholder internal kode inline — buang
+		// karakter NUL asli dari konten agar tidak bentrok.
+		return s.replace(/\u0000/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 	}
 	function highlightMarkdown(src) {
 		const lines = escapeHtml(src).split('\n');
@@ -126,7 +128,22 @@ $(document).ready(function () {
 		const ta = $ta[0];
 		const layer = ta.previousElementSibling;
 		if (!layer || !layer.classList || !layer.classList.contains('md-hl-layer')) return;
-		layer.innerHTML = highlightMarkdown($ta.val() || '');
+		const wrap = layer.parentElement; // .md-hl-wrap
+		let html;
+		try {
+			html = highlightMarkdown($ta.val() || '');
+		} catch (e) {
+			// JANGAN pernah meninggalkan layer kosong/gagal — teks textarea
+			// yang transparan akan jadi putih (tak terlihat) di latar putih.
+			html = escapeHtml($ta.val() || '');
+		}
+		layer.innerHTML = html;
+		// PENGAMAN: teks textarea hanya boleh transparan (md-hl-on) bila
+		// layer TERBUKTI berisi. Tanpa ini, kegagalan layer = teks putih.
+		if (wrap) {
+			if (layer.textContent && layer.textContent.length) wrap.classList.add('md-hl-on');
+			else wrap.classList.remove('md-hl-on');
+		}
 		layer.scrollTop = ta.scrollTop;
 		layer.scrollLeft = ta.scrollLeft;
 	}
@@ -152,12 +169,10 @@ $(document).ready(function () {
 			layer.scrollTop = ta.scrollTop;
 			layer.scrollLeft = ta.scrollLeft;
 		});
-		// Sinkron isi saat mengetik (debounce ringan)
-		let hlTimer = null;
-		$ta.on('input.hl', function () {
-			clearTimeout(hlTimer);
-			hlTimer = setTimeout(function () { syncHlLayer($ta); }, 120);
-		});
+		// Sinkron isi saat mengetik — LANGSUNG (tanpa debounce): dengan
+		// debounce, karakter yang baru diketik tak terlihat sampai sync jalan
+		// (teks textarea transparan, layer belum ter-update).
+		$ta.on('input.hl', function () { syncHlLayer($ta); });
 	}
 	// Toggle "Warna" — dipanggil articles.js saat modal dibuka / tombol diklik.
 	window.applyMdSyntaxColor = function () {

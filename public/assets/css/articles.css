@@ -1016,7 +1016,6 @@ pre.xdebug-var-dump, pre, pre code {
 .md-hl-wrap > textarea.markdown-textarea {
 	position: relative;
 	z-index: 2;
-	color: transparent;
 	caret-color: #212529;
 	background: transparent;
 	line-height: 1.5;
@@ -1024,12 +1023,19 @@ pre.xdebug-var-dump, pre, pre code {
 	overflow-wrap: break-word;
 	tab-size: 4;
 }
+/* PENGAMAN: teks textarea hanya transparan bila layer terbukti berisi
+   (class md-hl-on dipasang JS setelah sync sukses). Kalau layer gagal
+   dibuat/diisi (mis. JS lama ter-cache), teks tetap TERLIHAT normal —
+   tidak pernah putih/tak terlihat di atas latar putih. */
+.md-hl-wrap.md-hl-on > textarea.markdown-textarea {
+	color: transparent;
+}
 .md-hl-wrap > textarea.markdown-textarea::placeholder {
 	color: #6c757d;
 }
 /* Toggle "Warna" OFF → layer disembunyikan, teks markdown polos kembali */
 body.md-syntax-off .md-hl-wrap .md-hl-layer { display: none; }
-body.md-syntax-off .md-hl-wrap > textarea.markdown-textarea { color: inherit; }
+body.md-syntax-off .md-hl-wrap.md-hl-on > textarea.markdown-textarea { color: inherit !important; }
 
 /* Palet pewarnaan sintaks (nuansa GitHub) */
 .md-hl-hmark { color: #e8590c; font-weight: 700; }
