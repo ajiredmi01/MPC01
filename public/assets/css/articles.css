@@ -1135,7 +1135,11 @@ body.md-syntax-off .md-hl-wrap.md-hl-on > textarea.markdown-textarea { color: in
 	font-family: monospace;
 	font-size: 16px;
 	line-height: 1.5;
-	background: #fff;
+	/* PENTING: JANGAN set background di sini — textarea harus transparan
+	   agar layer pewarnaan sintaks di belakangnya terlihat. Background
+	   #fff di rule ini (spesifisitas ID) pernah MENUTUPI layer sehingga
+	   teks editor tak terlihat khusus di mode Versi 3. Permukaan putih
+	   disediakan oleh .md-hl-layer (inset:0, background:#fff). */
 }
 /* Layer pewarnaan sintaks ikut padding diagnosa agar overlay presisi. */
 #editModal.md-v3 .md-hl-layer,
