@@ -677,35 +677,16 @@ $(document).ready(function () {
 			return getLineMap().map(m => m.start + '-' + m.end + ': ' + ((m.el.textContent || '').slice(0, 20)));
 		};
 
-		// LOMPAT LANGSUNG ke posisi target (tanpa animasi, atas permintaan
-		// user: "langsung ke posisi yg disorot lebih bagus").
+		// LOMPAT LANGSUNG ke posisi target (tanpa animasi).
 		function smoothScrollPreviewTo(el, top) {
 			const pv = $preview[0];
 			top = Math.max(0, top);
-			// PANEL TIDAK BISA SCROLL INTERNAL (scrollHeight <= clientHeight):
-			// di modal, CSS menetapkan modal-body sebagai satu-satunya kontainer
-			// scroll - bila tinggi panel ikut memuai, assignment pv.scrollTop
-			// jadi no-op dan sinkron mati total (caret bergeser, preview diam).
-			// Solusi: gulung kontainer scroll terdekat agar blok tetap sampai
-			// ke puncak area preview yang terlihat.
-			if (!(pv.scrollHeight > pv.clientHeight + 1)) {
-				let node = pv.parentElement;
-				while (node && node !== document.documentElement) {
-					if (node.scrollHeight > node.clientHeight + 1) {
-						const cs = window.getComputedStyle(node);
-						if (/(auto|scroll)/.test(cs.overflowY || '')) {
-							// Samakan puncak blok dengan TEPI ATAS AREA PANDANG kontainer
-							// (bukan tepi atas panel - saat panel memuai setinggi isi,
-							// tepi atas panel ikut bergulir bersama blok sehingga delta
-							// berbasis pv hanya mendorong scroll ke dasar selalu).
-							const delta = el.getBoundingClientRect().top - node.getBoundingClientRect().top;
-							node.scrollTop = Math.max(0, node.scrollTop + delta);
-							return;
-						}
-					}
-					node = node.parentElement;
-				}
-			}
+			// HANYA panel preview yang boleh menggulung — DILARANG menggulung
+			// kontainer lain (modal-body/dokumen). Fallback lama yang mendaki
+			// ke leluhur membuat seluruh modal ikut bergeser (editor "scroll
+			// tanpa diminta") dan highlight tidak terlihat. Bila panel tidak
+			// bisa menggulung internal (isi muat / tinggi tak terkonstrain),
+			// assignment ini no-op — highlight tetap dipasang pemanggil.
 			pv.scrollTop = top;
 		}
 
