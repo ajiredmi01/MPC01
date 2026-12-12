@@ -2,7 +2,8 @@
 // app/views/preferences.php — Halaman Preferensi
 // - Versi editor        : Versi 1 (standar) / Versi 2 (gaya diagnosa) / Versi 3 (gaya diagnosa penuh)
 // - Ukuran font editor  : slider 12-20px (bawaan bila tidak diatur)
-// Disimpan di localStorage (mdV2, mdV3, mdFontSize) dan dibaca ulang oleh
+// - Simpan lanjut edit  : setelah simpan artikel, modal tetap terbuka untuk lanjut mengedit
+// Disimpan di localStorage (mdV2, mdV3, mdFontSize, mdSaveContinue) dan dibaca ulang oleh
 // markdown-editor.js / articles.js saat modal editor dibuka.
 ?>
 <!DOCTYPE html>
@@ -80,6 +81,22 @@
 Paragraf contoh untuk menilai kenyamanan ukuran huruf pada kolom editor markdown. Baris ini sengaja dibuat cukup panjang agar terlihat bagaimana teks melipat pada ukuran font yang dipilih.</div>
                         <div class="text-muted small mt-2">Berlaku untuk kolom editor di modal EDIT dan CREATE artikel.</div>
 
+                        <hr>
+
+                        <!-- === SIMPAN LANJUT EDIT === -->
+                        <h6 class="mb-2"><i class="bi bi-pencil-square"></i> Setelah Simpan Artikel</h6>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="prefSaveContinue">
+                            <label class="form-check-label" for="prefSaveContinue">
+                                Simpan artikel lalu lanjut edit
+                            </label>
+                        </div>
+                        <div class="text-muted small mt-1">
+                            Bila dicentang: setelah klik Simpan, modal tetap terbuka untuk melanjutkan
+                            mengedit (artikel baru langsung terbuka di mode Edit). Bila tidak: perilaku
+                            lama (modal ditutup setelah simpan).
+                        </div>
+
                     </div>
                     <div class="card-footer d-flex gap-2">
                         <button type="button" class="btn btn-primary" id="btnSavePrefs"><i class="bi bi-save"></i> Simpan</button>
@@ -96,6 +113,7 @@ Paragraf contoh untuk menilai kenyamanan ukuran huruf pada kolom editor markdown
         var DEFAULT_FS = 14;
         var $v1 = $('#prefVersion1'), $v2 = $('#prefVersion2'), $v3 = $('#prefVersion3');
         var $range = $('#prefFontSize'), $label = $('#prefFontSizeLabel'), $sample = $('#prefFontSample');
+        var $saveContinue = $('#prefSaveContinue');
 
         function readLS(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
         function writeLS(key, val) { try { val === null ? localStorage.removeItem(key) : localStorage.setItem(key, val); } catch (e) {} }
@@ -113,6 +131,7 @@ Paragraf contoh untuk menilai kenyamanan ukuran huruf pada kolom editor markdown
         var savedFs = parseInt(readLS('mdFontSize'), 10);
         if (!isNaN(savedFs) && savedFs >= 12 && savedFs <= 20) $range.val(savedFs);
         renderFont();
+        $saveContinue.prop('checked', readLS('mdSaveContinue') === '1');
 
         $range.on('input', renderFont);
 
@@ -122,6 +141,7 @@ Paragraf contoh untuk menilai kenyamanan ukuran huruf pada kolom editor markdown
             writeLS('mdV2', (!v3on && $v2.is(':checked')) ? '1' : '0');
             var px = parseInt($range.val(), 10);
             writeLS('mdFontSize', (px === DEFAULT_FS) ? null : String(px));
+            writeLS('mdSaveContinue', $saveContinue.is(':checked') ? '1' : '0');
             // Modal yang sedang terbuka (bila ada) langsung mengikuti
             if (window.applyMdEditorPrefs) window.applyMdEditorPrefs();
             var $ok = $('<div class="alert alert-success py-2 mt-3 mb-0"><i class="bi bi-check-circle"></i> Preferensi tersimpan.</div>');
@@ -133,8 +153,10 @@ Paragraf contoh untuk menilai kenyamanan ukuran huruf pada kolom editor markdown
             writeLS('mdV2', '0');
             writeLS('mdV3', '0');
             writeLS('mdFontSize', null);
+            writeLS('mdSaveContinue', '0');
             $v1.prop('checked', true);
             $range.val(DEFAULT_FS);
+            $saveContinue.prop('checked', false);
             renderFont();
             if (window.applyMdEditorPrefs) window.applyMdEditorPrefs();
         });
