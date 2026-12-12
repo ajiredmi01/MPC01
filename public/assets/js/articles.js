@@ -1093,7 +1093,36 @@ $(document).ready(function () {
 		$('#editContent').trigger('keyup');
 	}
 	$(document).off('click.mdv2').on('click.mdv2', '#editMdV2Toggle', function () {
-		applyMdV2(!$('#editModal').hasClass('md-v2'));
+		// Versi 2 & Versi 3 saling eksklusif — aktifkan salah satu mematikan lainnya.
+		if ($('#editModal').hasClass('md-v2')) applyMdV2(false);
+		else {
+			if ($('#editModal').hasClass('md-v3') || $('#createModal').hasClass('md-v3')) applyMdV3(false);
+			applyMdV2(true);
+		}
+	});
+
+	// === VERSI 3 (gaya diagnosa penuh, tanpa distraksi) ===
+	// Mengadopsi sepenuhnya halaman diagnosa-sinkron-preview.html sebagai
+	// mode editor: split 50/50 penuh, tipografi diagnosa (monospace 16px,
+	// padding 12px, border 0), preview panel sendiri latar #f8f9fa — tanpa
+	// panel/marker apa pun di atas area kerja. Tersimpan di localStorage.
+	function applyMdV3(on) {
+		$('#editModal').toggleClass('md-v3', !!on);
+		$('#createModal').toggleClass('md-v3', !!on);
+		$('.md-v3-toggle').toggleClass('active', !!on);
+		try { localStorage.setItem('mdV3', on ? '1' : '0'); } catch (e) {}
+		// Peta baris visual tergantung lebar/tinggi — paksa rebuild, lalu
+		// sinkron ulang posisi caret setelah layout berubah.
+		$(window).trigger('resize');
+		$('#editContent, #addContent').trigger('keyup');
+	}
+	$(document).off('click.mdv3').on('click.mdv3', '.md-v3-toggle', function () {
+		if ($('#editModal').hasClass('md-v3') || $('#createModal').hasClass('md-v3')) {
+			applyMdV3(false);
+		} else {
+			if ($('#editModal').hasClass('md-v2')) applyMdV2(false);
+			applyMdV3(true);
+		}
 	});
 
 	// ==== TOGGLE "Hover" & "Preview" (baris judul modal) ====
@@ -1146,6 +1175,9 @@ $(document).ready(function () {
 		let saved = null;
 		try { saved = localStorage.getItem('mdV2'); } catch (e) {}
 		if (saved === '1') applyMdV2(true);
+		// Versi 3: terapkan preferensi tersimpan saat modal dibuka.
+		try { saved = localStorage.getItem('mdV3'); } catch (e) {}
+		if (saved === '1') applyMdV3(true);
 		// PREFERENSI (halaman Preferensi): terapkan ukuran font editor
 		// tersimpan setiap kali modal dibuka.
 		if (typeof window.applyMdEditorPrefs === 'function') window.applyMdEditorPrefs();
@@ -1179,6 +1211,10 @@ $(document).ready(function () {
 			// Toggle Hover & Preview: sinkronkan status tombol + visibility
 			applyEditorLayoutPrefs();
 			if (typeof window.applyMdSyntaxColor === 'function') window.applyMdSyntaxColor();
+			// Versi 3: terapkan preferensi tersimpan saat modal dibuka.
+			let v3saved = null;
+			try { v3saved = localStorage.getItem('mdV3'); } catch (e) {}
+			if (v3saved === '1') applyMdV3(true);
 			$('#addOwner').focus();
 			
 			// Reset and update character count
