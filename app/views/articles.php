@@ -298,6 +298,10 @@ class ArticleView {
 									<button type="button" class="btn btn-sm btn-outline-secondary active md-preview-toggle"
 										title="Tampilkan / sembunyikan panel preview">Preview</button>
 
+									<!-- WARNA: pewarnaan sintaks markdown di panel editor -->
+									<button type="button" class="btn btn-sm btn-outline-secondary active md-color-toggle"
+										title="Warna: pewarnaan sintaks markdown di panel editor (bahasa tetap markdown)">Warna</button>
+
 									<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 
 									<!-- MARKDOWN TOOLBAR - BARIS SENDIRI (full width) -->
@@ -381,6 +385,9 @@ class ArticleView {
 										<!-- PREVIEW: tampil/sembunyikan panel preview -->
 										<button type="button" class="btn btn-sm btn-outline-secondary active md-preview-toggle"
 											title="Tampilkan / sembunyikan panel preview">Preview</button>
+										<!-- WARNA: pewarnaan sintaks markdown di panel editor -->
+										<button type="button" class="btn btn-sm btn-outline-secondary active md-color-toggle"
+											title="Warna: pewarnaan sintaks markdown di panel editor (bahasa tetap markdown)">Warna</button>
 									</div>
 									<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 								</div>
