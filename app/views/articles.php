@@ -285,6 +285,9 @@ class ArticleView {
 										editor/preview. -->
 									<button type="button" class="btn btn-sm btn-outline-primary ms-auto md-v2-toggle" id="editMdV2Toggle"
 										title="Versi 2: preview menggulung dirinya sendiri seperti halaman diagnosa">Versi 2</button>
+									<!-- VERSI 3: gaya diagnosa penuh (split 50/50, tipografi diagnosa) -->
+									<button type="button" class="btn btn-sm btn-outline-primary md-v3-toggle"
+										title="Versi 3: gaya halaman diagnosa penuh — split 50/50, tipografi diagnosa, tanpa distraksi">Versi 3</button>
 
 									<!-- HOVER: preview mengikuti pointer editor (on/off) -->
 									<button type="button" class="btn btn-sm btn-outline-secondary md-hover-toggle"
@@ -376,6 +379,9 @@ class ArticleView {
 								<div class="d-flex justify-content-between align-items-center w-100">
 									<h5 class="modal-title mb-0">Tambah Artikel Baru</h5>
 									<div class="d-flex align-items-center gap-2">
+										<!-- VERSI 3: gaya diagnosa penuh (split 50/50, tipografi diagnosa) -->
+										<button type="button" class="btn btn-sm btn-outline-primary md-v3-toggle"
+											title="Versi 3: gaya halaman diagnosa penuh — split 50/50, tipografi diagnosa, tanpa distraksi">Versi 3</button>
 										<!-- HOVER: preview mengikuti pointer editor (on/off) -->
 										<button type="button" class="btn btn-sm btn-outline-secondary md-hover-toggle"
 											title="Hover: preview mengikuti gerakan pointer di editor (bawaan mati)">Hover</button>

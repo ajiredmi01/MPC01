@@ -1046,3 +1046,100 @@ body.md-syntax-off .md-hl-wrap > textarea.markdown-textarea { color: inherit; }
 .md-hl-katex { color: #1864ab; }
 .md-hl-quote { color: #868e96; font-style: italic; }
 .md-hl-list { color: #1971c2; font-weight: 700; }
+
+/* =====================================================================
+   === VERSI 3 (gaya diagnosa penuh, tanpa distraksi) ===
+   Mengadopsi SEPENUHNYA halaman diagnosa-sinkron-preview.html sebagai
+   mode editor: split 50/50 mengisi seluruh ruang modal, tipografi &
+   padding persis diagnosa, tanpa panel/marker apa pun di atas area
+   kerja. Class #editModal.md-v3 / #createModal.md-v3 dipasang JS.
+   ===================================================================== */
+#editModal.md-v3 .modal-body,
+#createModal.md-v3 .modal-body {
+	display: flex;
+	flex-direction: column;
+}
+#editModal.md-v3 .modal-body > form,
+#createModal.md-v3 .modal-body > form {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-height: 0;
+}
+#editModal.md-v3 .md-editor-slot,
+#createModal.md-v3 .md-editor-slot {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+#editModal.md-v3 .markdown-editor-container,
+#createModal.md-v3 .markdown-editor-container {
+	flex: 1 1 auto;
+	height: auto;
+	min-height: 320px;
+	width: 100%;
+	border-radius: 0;
+	border-left: 0;
+	border-right: 0;
+	border-bottom: 0;
+}
+#editModal.md-v3 .markdown-editor-container > .col-12,
+#editModal.md-v3 .markdown-editor-container > .col-md-6,
+#createModal.md-v3 .markdown-editor-container > .col-12,
+#createModal.md-v3 .markdown-editor-container > .col-md-6 {
+	min-height: 0;
+	height: 100%;
+}
+/* Textarea persis diagnosa: penuh, border 0, monospace, padding 12px. */
+#editModal.md-v3 .markdown-textarea,
+#createModal.md-v3 .markdown-textarea {
+	height: 100%;
+	padding: 12px;
+	border: 0;
+	resize: none;
+	outline: none;
+	box-shadow: none;
+	font-family: monospace;
+	font-size: 16px;
+	line-height: 1.5;
+	background: #fff;
+}
+/* Layer pewarnaan sintaks ikut padding diagnosa agar overlay presisi. */
+#editModal.md-v3 .md-hl-layer,
+#createModal.md-v3 .md-hl-layer {
+	padding: 12px;
+	font-size: 16px;
+	line-height: 1.5;
+}
+/* Preview persis diagnosa: panel sendiri, latar abu muda. */
+#editModal.md-v3 .markdown-preview-panel,
+#createModal.md-v3 .markdown-preview-panel {
+	height: 100%;
+	max-height: 100%;
+	overflow-y: auto !important;
+	padding: 12px;
+	background: #f8f9fa;
+	line-height: 1.5;
+}
+#editModal.md-v3 .markdown-preview-panel img,
+#createModal.md-v3 .markdown-preview-panel img {
+	max-width: 100%;
+	display: block;
+	margin: 8px 0;
+}
+/* Toggle "Versi 3" — gaya pill sama dengan toggle lain. */
+#editModal .md-v3-toggle,
+#createModal .md-v3-toggle {
+	font-size: 0.78rem;
+	padding: 2px 12px;
+	border-radius: 20px;
+	line-height: 1.5;
+	flex: 0 0 auto;
+}
+#editModal .md-v3-toggle.active,
+#createModal .md-v3-toggle.active {
+	box-shadow: none;
+	background-color: #0d6efd;
+	color: #fff;
+}
