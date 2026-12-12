@@ -1048,7 +1048,6 @@ body.md-syntax-off .md-hl-wrap > textarea.markdown-textarea { color: inherit; }
 .md-hl-list { color: #1971c2; font-weight: 700; }
 
 /* =====================================================================
-<<<<<<< HEAD
    === KLIK CARET: preview menggulung DIRINYA, bukan modal/editor ===
    Konstrain tinggi kolom editor/preview di SEMUA mode (termasuk Versi 1).
    Tanpa ini, panel preview memuai setinggi isi sehingga tidak bisa
@@ -1072,7 +1071,9 @@ body.md-syntax-off .md-hl-wrap > textarea.markdown-textarea { color: inherit; }
 	height: 100%;
 	max-height: 100%;
 	overflow-y: auto !important;
-=======
+}
+
+/* =====================================================================
    === VERSI 3 (gaya diagnosa penuh, tanpa distraksi) ===
    Mengadopsi SEPENUHNYA halaman diagnosa-sinkron-preview.html sebagai
    mode editor: split 50/50 mengisi seluruh ruang modal, tipografi &
@@ -1167,5 +1168,4 @@ body.md-syntax-off .md-hl-wrap > textarea.markdown-textarea { color: inherit; }
 	box-shadow: none;
 	background-color: #0d6efd;
 	color: #fff;
->>>>>>> origin/main
 }
