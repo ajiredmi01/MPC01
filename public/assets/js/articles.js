@@ -800,10 +800,16 @@ $(document).ready(function () {
 	$(document).on('click', '.edit-btn', function () {
 		const id = $(this).data('id');
 		const $btn = $(this);
-		showButtonLoading($btn);
-		
+		openEditModalById(id, $btn);
+	});
+
+	// Buka modal EDIT untuk artikel tertentu (dipakai .edit-btn DAN alur
+	// "simpan artikel lalu lanjut edit" setelah CREATE).
+	function openEditModalById(id, $btn) {
+		if ($btn) showButtonLoading($btn);
+
 		$.get(`${API_URL_ARTICLES}articles.php?token=${API_TOKEN}&action=detail&id=${id}`, art => {
-			hideButtonLoading($btn);
+			if ($btn) hideButtonLoading($btn);
 			if (art.error) return showToast(art.error, 'danger');
 			$('#editId').val(art.id);
 			$('#editTitle').val(art.title);
@@ -826,10 +832,10 @@ $(document).ready(function () {
 				});
 			}
 		}).fail(() => {
-			hideButtonLoading($btn);
+			if ($btn) hideButtonLoading($btn);
 			showToast('Gagal memuat data artikel', 'danger');
 		});
-	});
+	}
 
 
 	$('#editForm').on('submit', function (e) {
@@ -872,8 +878,14 @@ $(document).ready(function () {
 				// if(editOwnerId !== editOwner){
 				// 	showToast('Pemilik baru >> ID user = '+ iduser +', Nama user = ' + iduser_text, 'info');
 				// }
-				showToast('Artikel diperbarui!', 'success');
-				$('#editModal').modal('hide');
+				if (saveContinueEnabled()) {
+					// Preferensi "simpan lalu lanjut edit": modal TIDAK ditutup,
+					// user melanjutkan mengedit artikel yang sama.
+					showToast('Artikel diperbarui — lanjut edit', 'success');
+				} else {
+					showToast('Artikel diperbarui!', 'success');
+					$('#editModal').modal('hide');
+				}
 				// Refresh hanya modal detail terakhir yang aktif
 				const lastId = detailModalStack[detailModalStack.length - 1];
 				if (lastId && lastId == id) {
@@ -964,6 +976,8 @@ $(document).ready(function () {
 					
 					$('#createModal').modal('hide');
 					loadArticles(1);
+					// Preferensi "simpan lalu lanjut edit": buka artikel baru di mode Edit
+					if (saveContinueEnabled()) openEditModalById(idarticle);
 				});
 			} else {
 				hideButtonLoading($saveBtn);
@@ -977,6 +991,8 @@ $(document).ready(function () {
 				
 				$('#createModal').modal('hide');
 				loadArticles(1);
+				// Preferensi "simpan lalu lanjut edit": buka artikel baru di mode Edit
+				if (saveContinueEnabled()) openEditModalById(idarticle);
 			}
 
 			// === 2. UPDATE EMPTY TITLES LIST (REAL-TIME) ===
@@ -1133,6 +1149,14 @@ $(document).ready(function () {
 		let v = null;
 		try { v = localStorage.getItem(key); } catch (e) {}
 		return v === null ? defaultOn : v !== '0';
+	}
+	// Preferensi "simpan artikel lalu lanjut edit" (mdSaveContinue, bawaan OFF).
+	// Dibaca LIVE (bukan cache) supaya perubahan di halaman Preferensi langsung
+	// berlaku tanpa reload.
+	function saveContinueEnabled() {
+		let v = null;
+		try { v = localStorage.getItem('mdSaveContinue'); } catch (e) {}
+		return v === '1';
 	}
 	function applyEditorLayoutPrefs() {
 		const hoverOn = getEditorPref('mdHoverSync', false);
