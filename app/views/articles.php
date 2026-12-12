@@ -325,6 +325,11 @@ class ArticleView {
 										<!-- <label>Judul <span class="text-danger">*</span></label> -->
 										<input type="text" class="form-control" name="title" id="editTitle" required>
 									</div>
+										<div class="mb-3">
+											<label>Hashtags</label>
+											<input type="text" class="form-control" name="hashtags" id="editHashtags" placeholder="php, js, ai">
+											<small class="text-muted">Pisahkan dengan koma</small>
+										</div>
 										<!-- GANTI BAGIAN <textarea> di #editModal -->
 										<div class="mb-3 md-editor-slot">
 											<!-- <label>Isi</label> -->
@@ -350,11 +355,6 @@ class ArticleView {
 										</div>
 										<div class="mb-2 text-end">
 											<small class="text-muted"><i class="bi bi-fonts"></i> <span id="editContentCharCount">0</span> karakter</small>
-										</div>
-										<div class="mb-3">
-											<label>Hashtags</label>
-											<input type="text" class="form-control" name="hashtags" id="editHashtags" placeholder="php, js, ai">
-											<small class="text-muted">Pisahkan dengan koma</small>
 										</div>
 										<!-- <div class="mb-3 form-check">
 											<input type="checkbox" class="form-check-input" name="is_publish" id="editPublish" value="1">
@@ -413,6 +413,11 @@ class ArticleView {
 										<!-- <label>Judul <span class="text-danger">*</span></label> -->
 										<input type="text" class="form-control" name="title" id="addTitle" placeholder="Judul Artikel" required>
 									</div>
+										<div class="mb-3">
+											<label>Hashtags</label>
+											<input type="text" class="form-control" name="hashtags" id="addHashtags" placeholder="php, js, ai">
+											<small class="text-muted">Pisahkan dengan koma</small>
+										</div>
 										<!-- GANTI BAGIAN <textarea> di #createModal -->
 										<div class="mb-3 md-editor-slot">
 											<!-- <label>Isi</label> -->
@@ -436,11 +441,6 @@ class ArticleView {
 										</div>
 										<div class="mb-2 text-end">
 											<small class="text-muted"><i class="bi bi-fonts"></i> <span id="addContentCharCount">0</span> karakter</small>
-										</div>
-										<div class="mb-3">
-											<label>Hashtags</label>
-											<input type="text" class="form-control" name="hashtags" id="addHashtags" placeholder="php, js, ai">
-											<small class="text-muted">Pisahkan dengan koma</small>
 										</div>
 								</form>
 							</div>
