@@ -15,7 +15,7 @@
 #   powershell -ExecutionPolicy Bypass -File .\db-debug.ps1
 #
 # Opsi parameter (opsional):
-#   -MysqlPath "C:\wamp64\bin\mysql\mysql8.4.7\bin\mysql.exe"
+#   -MysqlPath "D:\_titip_pa_kaji\wamp64-2\bin\mysql\mysql8.4.7\bin\mysql.exe"
 #   -EnvFile   "D:\path\ke\.env"
 #   -DbName    "mpc1_db"        # override nama database
 # =====================================================================
@@ -83,10 +83,12 @@ function Find-Mysql {
     if ($Explicit -and (Test-Path $Explicit)) { return $Explicit }
 
     $candidates = @()
+    # WAMP64-2 di drive D (lokasi khusus mesin ini)
+    $candidates += Get-ChildItem -Path "D:\_titip_pa_kaji\wamp64-2\bin\mysql" -Filter "mysql.exe" -Recurse -ErrorAction SilentlyContinue
     # UwAmp
-    $candidates += Get-ChildItem -Path "C:\UwAmp\bin\mysql" -Filter "mysql.exe" -Recurse -ErrorAction SilentlyContinue
-    # WAMP / WAMP64
-    $candidates += Get-ChildItem -Path "C:\wamp64\bin\mysql", "C:\wamp\bin\mysql" -Filter "mysql.exe" -Recurse -ErrorAction SilentlyContinue
+    $candidates += Get-ChildItem -Path "C:\UwAmp\bin\mysql", "D:\_titip_pa_kaji\UwAmp\bin\mysql" -Filter "mysql.exe" -Recurse -ErrorAction SilentlyContinue
+    # WAMP / WAMP64 (drive C dan D)
+    $candidates += Get-ChildItem -Path "C:\wamp64\bin\mysql", "C:\wamp\bin\mysql", "D:\wamp64\bin\mysql", "D:\wamp\bin\mysql" -Filter "mysql.exe" -Recurse -ErrorAction SilentlyContinue
     # MySQL installer standar
     $candidates += Get-ChildItem -Path "C:\Program Files\MySQL" -Filter "mysql.exe" -Recurse -ErrorAction SilentlyContinue
     # XAMPP (kalau ada)
