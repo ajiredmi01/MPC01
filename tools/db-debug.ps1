@@ -235,6 +235,47 @@ function Show-RowActivity {
 }
 
 # ---------------------------------------------------------------------
+# MENU 8: BANDINGKAN DATABASE DI SERVER INI
+# Deteksi 'beda database': tampilkan COUNT(*) tabel utama di SEMUA
+# database pada server yang dihubungi script ini.
+# ---------------------------------------------------------------------
+function Compare-Databases {
+    Write-Host ""
+    Write-Host "Database yang dihubungi script ini: $script:DbUser@$($script:DbHost):$($script:DbPort) / '$script:DbName'" -ForegroundColor Green
+    Write-Host ""
+
+    $raw = Invoke-MySql -NoDb -Query "SELECT table_schema FROM information_schema.tables WHERE table_name = 'articles' AND table_schema NOT IN ('information_schema','mysql','performance_schema','sys');"
+    if ([string]::IsNullOrWhiteSpace($raw)) {
+        Write-Host "(tidak ada database yang memiliki tabel 'articles' di server ini)" -ForegroundColor Yellow
+        return
+    }
+
+    Write-Host ("{0,-36} {1,12} {2,12} {3,10}" -f "DATABASE", "articles", "users", "FLAG") -ForegroundColor Cyan
+    Write-Host ("-" * 74) -ForegroundColor DarkGray
+    foreach ($db in ($raw -split "`r?`n")) {
+        $db = $db.Trim()
+        if (-not $db) { continue }
+        $safeDb = $db.Replace("'", "''")
+        $cArt = Invoke-MySql -NoDb -Query "SELECT COUNT(*) FROM ``$db``.``articles``;"
+        $hasUsers = Invoke-MySql -NoDb -Query "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = '$safeDb' AND table_name = 'users';"
+        $cUsrCount = '-'
+        if ($hasUsers -gt 0) { $cUsrCount = Invoke-MySql -NoDb -Query "SELECT COUNT(*) FROM ``$db``.``users``;" }
+        $flag = if ($db -ieq $script:DbName) { '<== dipakai script ini' } else { '' }
+        Write-Host ("{0,-36} {1,12} {2,12} {3,10}" -f $db, $cArt, $cUsrCount, $flag)
+    }
+
+    Write-Host ""
+    Write-Host "CARA BACA:" -ForegroundColor Green
+    Write-Host " - Jika angka 'articles' di database LAIN sama dengan angka dashboard (mis. 1158)," -ForegroundColor DarkGray
+    Write-Host "   berarti aplikasi web terhubung ke database itu, bukan ke '$script:DbName'." -ForegroundColor DarkGray
+    Write-Host " - Cek kecocokan DB_NAME/DB_HOST/DB_PORT pada .env di folder web aplikasi" -ForegroundColor DarkGray
+    Write-Host "   (mis. D:\_titip_pa_kaji\UwAmp\www\MPC1\.env) dengan koneksi script ini." -ForegroundColor DarkGray
+    Write-Host " - Jika semua database di server ini TIDAK ada yang cocok dengan dashboard," -ForegroundColor DarkGray
+    Write-Host "   kemungkinan web terhubung ke SERVER MySQL lain (port berbeda). Cek dengan:" -ForegroundColor DarkGray
+    Write-Host "   netstat -ano | findstr LISTENING | findstr 3306" -ForegroundColor Yellow
+}
+
+# ---------------------------------------------------------------------
 # MENU 1: KONFIGURASI
 # ---------------------------------------------------------------------
 function Show-Config {
@@ -431,6 +472,7 @@ while ($true) {
     Write-Host " 5. Repair database  (REPAIR TABLE)"
     Write-Host " 6. Cek kondisi tabel (CHECK TABLE - aman, tanpa perubahan)"
     Write-Host " 7. Baris & data terakhir diubah per tabel (COUNT(*) + MAX timestamp)"
+    Write-Host " 8. Bandingkan database di server ini (deteksi 'beda database')"
     Write-Host " 0. Keluar"
     $choice = Read-Host "Pilih menu"
     switch ($choice) {
@@ -441,6 +483,7 @@ while ($true) {
         '5' { Run-TableMaintenance -Statement 'REPAIR TABLE' -Label 'REPAIR' }
         '6' { Run-TableMaintenance -Statement 'CHECK TABLE' -Label 'CHECK' }
         '7' { Show-RowActivity }
+        '8' { Compare-Databases }
         '0' { Write-Host "Selesai." -ForegroundColor Green; exit 0 }
         default { Write-Host "Pilihan tidak dikenal." -ForegroundColor Yellow }
     }
