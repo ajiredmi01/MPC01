@@ -22,6 +22,17 @@ if (PHP_SAPI !== 'cli') {
 echo "=== STATISTIK DATABASE SQLITE (database LIVE aplikasi web) ===\n";
 echo "PHP    : " . PHP_VERSION . "\n";
 
+// hindari warning date.timezone pada PHP CLI lama
+date_default_timezone_set('Asia/Jakarta');
+
+// cek driver SQLite sebelum mencoba koneksi
+if (!extension_loaded('pdo_sqlite')) {
+	echo "[X] Ekstensi pdo_sqlite TIDAK aktif pada PHP ini.\n";
+	echo "    Jalankan lewat pembungkus PowerShell yang memuat driver otomatis:\n";
+	echo "      powershell -ExecutionPolicy Bypass -File tools\\db-sqlite-stats.ps1\n";
+	exit(1);
+}
+
 $dir = dirname(__DIR__) . '/storage/database';
 if (!is_dir($dir)) {
 	echo "[X] Folder tidak ditemukan: $dir\n";
