@@ -9,6 +9,7 @@
 #   3. Telusuri isi tabel database (SELECT * LIMIT n, pencarian)
 #   4. Optimasi database (OPTIMIZE TABLE)
 #   5. Repair database (REPAIR TABLE) + CHECK TABLE
+#   6. Baris & data terakhir insert/update per tabel (COUNT(*) + MAX timestamp)
 #
 # Cara pakai (PowerShell):
 #   cd D:\_titip_pa_kaji\UwAmp\www\MPC1\tools
@@ -177,12 +178,13 @@ function Resolve-TableName {
 
 function Show-TableSizes {
     Write-Host ""
-    Write-Host ("{0,-40} {1,10} {2,15} {3,15}" -f "TABEL", "BARIS*", "DATA (MB)", "INDEKS (MB)") -ForegroundColor Cyan
-    Write-Host ("-" * 84) -ForegroundColor DarkGray
+    Write-Host ("{0,-40} {1,10} {2,12} {3,12} {4,20}" -f "TABEL", "BARIS*", "DATA (MB)", "INDEKS (MB)", "UPDATE_TIME") -ForegroundColor Cyan
+    Write-Host ("-" * 100) -ForegroundColor DarkGray
     $sql = @"
 SELECT table_name, table_rows,
        ROUND(data_length/1024/1024, 2),
-       ROUND(index_length/1024/1024, 2)
+       ROUND(index_length/1024/1024, 2),
+       IFNULL(update_time, '-')
 FROM information_schema.tables
 WHERE table_schema = '$script:DbName'
 ORDER BY data_length DESC;
@@ -191,13 +193,61 @@ ORDER BY data_length DESC;
     if ($raw) {
         foreach ($line in ($raw -split "`r?`n")) {
             $p = $line -split "`t"
-            if ($p.Count -ge 4) {
-                Write-Host ("{0,-40} {1,10} {2,15} {3,15}" -f $p[0], $p[1], $p[2], $p[3])
+            if ($p.Count -ge 5) {
+                Write-Host ("{0,-40} {1,10} {2,12} {3,12} {4,20}" -f $p[0], $p[1], $p[2], $p[3], $p[4])
             }
         }
     }
     Write-Host ""
-    Write-Host "* table_rows adalah estimasi InnoDB; untuk hitungan pasti gunakan SELECT COUNT(*)." -ForegroundColor DarkGray
+    Write-Host "* table_rows adalah estimasi InnoDB; untuk hitungan pasti gunakan menu 7 (SELECT COUNT(*))." -ForegroundColor DarkGray
+    Write-Host "* UPDATE_TIME dari information_schema sering NULL pada InnoDB; gunakan menu 7 untuk deteksi via kolom timestamp." -ForegroundColor DarkGray
+}
+
+# ---------------------------------------------------------------------
+# MENU 7: BARIS & DATA TERAKHIR DIUBAH PER TABEL
+# COUNT(*) persis + MAX(kolom datetime/timestamp pertama) per tabel.
+# ---------------------------------------------------------------------
+function Show-RowActivity {
+    $tables = Get-TableList
+    if ($tables.Count -eq 0) { Write-Host "(tidak ada tabel)" -ForegroundColor Yellow; return }
+
+    Write-Host ""
+    Write-Host "Menghitung COUNT(*) persis per tabel (bisa agak lama pada tabel besar)..." -ForegroundColor DarkGray
+    Write-Host ""
+    Write-Host ("{0,-32} {1,10} {2,19} {3,19} {4,22}" -f "TABEL", "BARIS", "TERAKHIR INSERT/UPD*", "UPDATE_TIME (mesin)", "KOLOM TIMESTAMP") -ForegroundColor Cyan
+    Write-Host ("-" * 110) -ForegroundColor DarkGray
+
+    foreach ($t in $tables) {
+        $safeTable = $t.Replace("'", "''")
+        $count = Invoke-MySql -Query "SELECT COUNT(*) FROM ``$t``;"
+
+        # kolom datetime/timestamp pertama di tabel ini
+        $dtCol = Invoke-MySql -Query @"
+SELECT column_name FROM information_schema.columns
+WHERE table_schema = '$script:DbName' AND table_name = '$safeTable'
+  AND data_type IN ('datetime','timestamp')
+ORDER BY ordinal_position LIMIT 1;
+"@
+        $last = '-'
+        $colName = '-'
+        if ($dtCol) {
+            $colName = $dtCol
+            $last = Invoke-MySql -Query "SELECT IFNULL(CAST(MAX(``$dtCol``) AS CHAR), '-') FROM ``$t``;"
+            if ([string]::IsNullOrWhiteSpace($last)) { $last = '-' }
+        }
+
+        $ut = Invoke-MySql -Query @"
+SELECT IFNULL(update_time, '-') FROM information_schema.tables
+WHERE table_schema = '$script:DbName' AND table_name = '$safeTable';
+"@
+        if ([string]::IsNullOrWhiteSpace($ut)) { $ut = '-' }
+
+        Write-Host ("{0,-32} {1,10} {2,19} {3,19} {4,22}" -f $t, $count, $last, $ut, $colName)
+    }
+
+    Write-Host ""
+    Write-Host "* TERAKHIR INSERT/UPD = MAX(kolom datetime/timestamp pertama di tabel) — nilai baris terbaru menurut data itu sendiri." -ForegroundColor DarkGray
+    Write-Host "  UPDATE_TIME = update_time information_schema (sering NULL untuk tabel InnoDB)." -ForegroundColor DarkGray
 }
 
 # ---------------------------------------------------------------------
@@ -396,6 +446,7 @@ while ($true) {
     Write-Host " 4. Optimasi database (OPTIMIZE TABLE)"
     Write-Host " 5. Repair database  (REPAIR TABLE)"
     Write-Host " 6. Cek kondisi tabel (CHECK TABLE - aman, tanpa perubahan)"
+    Write-Host " 7. Baris & data terakhir diubah per tabel (COUNT(*) + MAX timestamp)"
     Write-Host " 0. Keluar"
     $choice = Read-Host "Pilih menu"
     switch ($choice) {
@@ -405,6 +456,7 @@ while ($true) {
         '4' { Run-TableMaintenance -Statement 'OPTIMIZE TABLE' -Label 'OPTIMIZE' }
         '5' { Run-TableMaintenance -Statement 'REPAIR TABLE' -Label 'REPAIR' }
         '6' { Run-TableMaintenance -Statement 'CHECK TABLE' -Label 'CHECK' }
+        '7' { Show-RowActivity }
         '0' { Write-Host "Selesai." -ForegroundColor Green; exit 0 }
         default { Write-Host "Pilihan tidak dikenal." -ForegroundColor Yellow }
     }
