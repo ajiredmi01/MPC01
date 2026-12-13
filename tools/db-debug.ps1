@@ -1,4 +1,4 @@
-# tools/db-debug.ps1
+﻿# tools/db-debug.ps1
 # =====================================================================
 # DIAGNOSTIKA DATABASE MySQL - MPC01
 # Dieksekusi di PowerShell pada mesin WAMP/UwAmp (Windows).
@@ -180,15 +180,7 @@ function Show-TableSizes {
     Write-Host ""
     Write-Host ("{0,-40} {1,10} {2,12} {3,12} {4,20}" -f "TABEL", "BARIS*", "DATA (MB)", "INDEKS (MB)", "UPDATE_TIME") -ForegroundColor Cyan
     Write-Host ("-" * 100) -ForegroundColor DarkGray
-    $sql = @"
-SELECT table_name, table_rows,
-       ROUND(data_length/1024/1024, 2),
-       ROUND(index_length/1024/1024, 2),
-       IFNULL(update_time, '-')
-FROM information_schema.tables
-WHERE table_schema = '$script:DbName'
-ORDER BY data_length DESC;
-"@
+    $sql = "SELECT table_name, table_rows, ROUND(data_length/1024/1024, 2), ROUND(index_length/1024/1024, 2), IFNULL(update_time, '-') FROM information_schema.tables WHERE table_schema = '$script:DbName' ORDER BY data_length DESC;"
     $raw = Invoke-MySql -Query $sql
     if ($raw) {
         foreach ($line in ($raw -split "`r?`n")) {
@@ -222,12 +214,7 @@ function Show-RowActivity {
         $count = Invoke-MySql -Query "SELECT COUNT(*) FROM ``$t``;"
 
         # kolom datetime/timestamp pertama di tabel ini
-        $dtCol = Invoke-MySql -Query @"
-SELECT column_name FROM information_schema.columns
-WHERE table_schema = '$script:DbName' AND table_name = '$safeTable'
-  AND data_type IN ('datetime','timestamp')
-ORDER BY ordinal_position LIMIT 1;
-"@
+        $dtCol = Invoke-MySql -Query "SELECT column_name FROM information_schema.columns WHERE table_schema = '$script:DbName' AND table_name = '$safeTable' AND data_type IN ('datetime','timestamp') ORDER BY ordinal_position LIMIT 1;"
         $last = '-'
         $colName = '-'
         if ($dtCol) {
@@ -236,10 +223,7 @@ ORDER BY ordinal_position LIMIT 1;
             if ([string]::IsNullOrWhiteSpace($last)) { $last = '-' }
         }
 
-        $ut = Invoke-MySql -Query @"
-SELECT IFNULL(update_time, '-') FROM information_schema.tables
-WHERE table_schema = '$script:DbName' AND table_name = '$safeTable';
-"@
+        $ut = Invoke-MySql -Query "SELECT IFNULL(update_time, '-') FROM information_schema.tables WHERE table_schema = '$script:DbName' AND table_name = '$safeTable';"
         if ([string]::IsNullOrWhiteSpace($ut)) { $ut = '-' }
 
         Write-Host ("{0,-32} {1,10} {2,19} {3,19} {4,22}" -f $t, $count, $last, $ut, $colName)
