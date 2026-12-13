@@ -63,12 +63,21 @@
 				<!-- DAFTAR JUDUL YANG TIDAK DITEMUKAN -->
 				<div class="mt-5" id="emptyTitlesSection">
 					<div class="d-flex justify-content-between align-items-center mb-3">
-					<h4 class="m-0" id="emptyTitlesHeading"><i class="bi bi-exclamation-triangle text-warning"></i> Judul Wiki Tidak Ditemukan</h4>
+					<h4 class="m-0" id="emptyTitlesHeading"><i class="bi bi-exclamation-triangle text-warning"></i> Judul Wiki Belum Dibuat</h4>
 						<?php if ($_GET['url'] === 'articles'){ ?>
 							<button id="toggleEmptyTitles" class="btn btn-outline-warning btn-sm">
 								<i class="bi bi-eye"></i> Tampilkan
 							</button>
 						<?php } ?>
+					</div>
+					<!-- PENCARIAN JUDUL (filter sisi klien, JS saja) -->
+					<div id="emptyTitlesSearchWrap" style="display:none;" class="mb-3">
+						<div class="input-group input-group-sm">
+							<span class="input-group-text"><i class="bi bi-search"></i></span>
+							<input type="text" id="emptyTitlesSearch" class="form-control" placeholder="Cari judul di daftar ini..." autocomplete="off">
+							<button class="btn btn-outline-secondary" id="emptyTitlesSearchClear" type="button">Reset</button>
+						</div>
+						<small class="text-muted" id="emptyTitlesSearchInfo"></small>
 					</div>
 					<div id="emptyTitlesList" style="<?= ($_GET['url'] === 'articles') ? 'display: none;' : '' ?>">
 						<?php if ($_GET['url'] !== 'articles'){ ?>
