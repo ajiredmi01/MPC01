@@ -614,6 +614,11 @@ class ArticleService {
 	 * Get empty titles not yet created as articles
 	 */
 	public function getEmptyTitles() {
+		// Total SEBENAR semua judul di empty_title (tidak terpotong LIMIT) -
+		// dipakai heading "Judul Wiki Belum Dibuat (N judul)" agar selalu akurat
+		// setelah INSERT/DELETE di tabel empty_title.
+		$total = (int) $this->pdo->query("SELECT COUNT(*) FROM empty_title")->fetchColumn();
+
 		$stmt = $this->pdo->query("
 			SELECT et.id, et.title,
 				   CASE WHEN a.id IS NOT NULL THEN 1 ELSE 0 END AS exists_in_articles,
@@ -624,7 +629,9 @@ class ArticleService {
 			ORDER BY et.id DESC 
 			LIMIT 50
 		");
-		return $stmt->fetchAll(PDO::FETCH_ASSOC);
+		$items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+		return ['total' => $total, 'items' => $items];
 	}
 
 	/**

@@ -22,21 +22,33 @@ $(document).ready(function () {
 				<p class="mt-2 mb-0 text-muted">Memuat daftar judul...</p>
 			</div>
 		`);
-		$.get(`${API_ARTICLES_URL}articles.php?token=${API_TOKEN}&action=getEmptyTitles`, data => {
+		// CACHE-BUSTER: pastikan data SELALU fresh (bukan cache browser),
+		// sehingga angka heading ikut berubah setelah DELETE di empty_title.
+		const cacheBust = new Date().getTime();
+		$.get(`${API_ARTICLES_URL}articles.php?token=${API_TOKEN}&action=getEmptyTitles&_=${cacheBust}`, data => {
 			const $list = $('#emptyTitlesList').empty();
-			if (!data || data.length === 0) {
-				$list.html('<p class="text-success">Semua judul ditemukan!</p>');
-				// Update heading when all titles are found
-				$('#emptyTitlesHeading').text('Semua Judul Wiki Ditemukan');
+			// Bentuk baru: {total, items}; bentuk lama (fallback): array langsung
+			const items = Array.isArray(data) ? data : (data && data.items) || [];
+			const total = Array.isArray(data) ? data.length : (data && data.total != null ? Number(data.total) : items.length);
+			if (!items || items.length === 0) {
+				if (total === 0) {
+					$list.html('<p class="text-success">Semua judul ditemukan!</p>');
+					// Update heading when all titles are found
+					$('#emptyTitlesHeading').text('Semua Judul Wiki Ditemukan');
+				} else {
+					// Aneh: total > 0 tapi tidak ada item (seharusnya tidak terjadi)
+					$list.html('<p class="text-warning">Gagal memuat daftar judul (total ' + total + '). Coba Reload.</p>');
+					$('#emptyTitlesHeading').text(`Judul Wiki Belum Dibuat (${total} judul)`);
+				}
 				return;
 			}
 
-			// Update heading with count
-			const count = data.length;
-			$('#emptyTitlesHeading').text(`Judul Wiki Belum Dibuat (${count} judul)`);
+			// Update heading dengan TOTAL SEBENAR dari DB (bukan jumlah kartu yang dibatasi LIMIT 50)
+			$('#emptyTitlesHeading').text(`Judul Wiki Belum Dibuat (${total} judul)`);
+			$('#emptyTitlesList').data('total', total);
 
 			const $row = $('<div class="row g-3"></div>');
-			data.forEach(item => {
+			items.forEach(item => {
 				const title = escapeHtml(item.title);
 
 				const buttons = `
@@ -95,8 +107,8 @@ $(document).ready(function () {
 
 			// RELOAD + PEMBERSIHAN: judul yang "dipakai di 0 artikel" ditawarkan untuk
 			// dihapus dari empty_title setelah konfirmasi Ya/Tidak (hanya saat tombol Reload diklik).
-			if (promptCleanup && Array.isArray(data)) {
-				const stale = data.filter(it => (it.usage_count || 0) === 0);
+			if (promptCleanup && items.length > 0) {
+				const stale = items.filter(it => (it.usage_count || 0) === 0);
 				if (stale.length > 0) {
 					const names = stale.map(it => '[[*' + it.title + ']]').join(', ');
 					if (confirm('Ada ' + stale.length + ' judul tidak dipakai di artikel manapun:\n\n' + names + '\n\nHapus dari daftar sekarang?')) {
@@ -138,17 +150,11 @@ $(document).ready(function () {
 		$.get(`${API_ARTICLES_URL}articles.php?token=${API_TOKEN}&action=deleteEmptyTitle&title=${encodeURIComponent(title)}`)
 			.done(res => {
 				if (res.success) {
-					$card.fadeOut(300, function () { 
-						$(this).remove(); 
-						// CEK: JIKA TIDAK ADA CARD LAGI → TAMPILKAN "Semua judul ditemukan!"
-						const remainingCards = $('#emptyTitlesList .row > div').length;
-						if (remainingCards === 0) {
-							$('#emptyTitlesList').html('<p class="text-success">Semua judul ditemukan!</p>');
-							$('#emptyTitlesHeading').text('Semua Judul Wiki Ditemukan');
-						} else {
-							// Update heading with new count
-							$('#emptyTitlesHeading').text(`Judul Wiki Belum Dibuat (${remainingCards} judul)`);
-						}
+					$card.fadeOut(300, function () {
+						$(this).remove();
+						// MUAT ULANG daftar: angka heading diambil dari COUNT(*) DB
+						// (bukan hitung kartu sisa yang bisa terpotong LIMIT 50)
+						loadEmptyTitles(false);
 					});
 					showToast(`"${title}" dihapus dari daftar`, 'info');
 				} else {
