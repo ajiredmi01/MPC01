@@ -14,7 +14,14 @@ $(document).ready(function () {
 
 	// === 1. LOAD EMPTY TITLES ===
 	// === FUNGSI: LOAD EMPTY TITLES (DIPAKAI ULANG) ===
-	function loadEmptyTitles() {
+	function loadEmptyTitles(promptCleanup) {
+		// ANIMASI MEMUAT: tampilkan spinner sebelum daftar tampil
+		$('#emptyTitlesList').html(`
+			<div class="text-center py-5 wiki-loading">
+				<div class="spinner-border text-warning" role="status" aria-hidden="true"></div>
+				<p class="mt-2 mb-0 text-muted">Memuat daftar judul...</p>
+			</div>
+		`);
 		$.get(`${API_ARTICLES_URL}articles.php?token=${API_TOKEN}&action=getEmptyTitles`, data => {
 			const $list = $('#emptyTitlesList').empty();
 			if (!data || data.length === 0) {
@@ -85,6 +92,31 @@ $(document).ready(function () {
 
 			$list.append($row);
 			resetEmptyTitlesFilter();
+
+			// RELOAD + PEMBERSIHAN: judul yang "dipakai di 0 artikel" ditawarkan untuk
+			// dihapus dari empty_title setelah konfirmasi Ya/Tidak (hanya saat tombol Reload diklik).
+			if (promptCleanup && Array.isArray(data)) {
+				const stale = data.filter(it => (it.usage_count || 0) === 0);
+				if (stale.length > 0) {
+					const names = stale.map(it => '[[*' + it.title + ']]').join(', ');
+					if (confirm('Ada ' + stale.length + ' judul tidak dipakai di artikel manapun:\n\n' + names + '\n\nHapus dari daftar sekarang?')) {
+						let selesai = 0, sukses = 0, gagal = 0;
+						stale.forEach(it => {
+							$.get(`${API_ARTICLES_URL}articles.php?token=${API_TOKEN}&action=deleteEmptyTitle&title=${encodeURIComponent(it.title)}`)
+								.done(res => { if (res && res.success) sukses++; else gagal++; })
+								.fail(() => gagal++)
+								.always(() => {
+									selesai++;
+									if (selesai === stale.length) {
+										if (sukses > 0) showToast(sukses + ' judul dihapus dari daftar', 'success');
+										if (gagal > 0) showToast(gagal + ' judul gagal dihapus', 'danger');
+										loadEmptyTitles(false); // muat ulang daftar (tanpa prompt ulang)
+									}
+								});
+						});
+					}
+				}
+			}
 		}).fail(() => $('#emptyTitlesList').html('<p class="text-danger">Gagal memuat</p>'));
 	}
 
@@ -233,7 +265,7 @@ $(document).ready(function () {
 	$(document).on('click', '#reloadEmptyTitles', function () {
 		const $btn = $(this);
 		$btn.prop('disabled', true).html('<i class="bi bi-arrow-clockwise"></i> Memuat...');
-		loadEmptyTitles();
+		loadEmptyTitles(true); // true = baca ulang DB + tawarkan hapus judul "dipakai di 0 artikel"
 		setTimeout(() => {
 			$btn.prop('disabled', false).html('<i class="bi bi-arrow-clockwise"></i> Reload');
 		}, 500);
