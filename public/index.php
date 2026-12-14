@@ -99,14 +99,23 @@ try {
 		    break;
 
 // ---- TOOLS/DEBUG (akses via web, dengan pengaman login di masing-masing file) ----
-		// URL: /tools/debug/debug_db.php -> url=tools/debug/debug_db.php
-		// Berguna juga saat docroot menunjuk langsung ke public/ (root .htaccess tidak terbaca).
-		if (preg_match('#^tools/debug/[a-z0-9_-]+\.php$#', $request)) {
-			$debugFile = APP_PATH . '/' . $request;
-			if (is_file($debugFile)) {
-				require $debugFile; // pengaman login (ROLE_DETAIL_USER) ada di dalam file-nya
-				break;
+		// URL panjang : /tools/debug/debug_db.php  -> tools/debug/debug_db.php
+		// URL pendek  : /tools/debug_db.php        -> tools/debug/debug_db.php
+		// Hanya folder tools/debug/ yang dilayani (semua file-nya sudah ada pengaman login).
+		// File lain di root tools/ TIDAK dilayani via web.
+		$debugFile = null;
+		if (preg_match('#^tools/debug/([a-z0-9_-]+)\.php$#', $request, $m)) {
+			if (is_file(APP_PATH . '/tools/debug/' . $m[1] . '.php')) {
+				$debugFile = APP_PATH . '/tools/debug/' . $m[1] . '.php';
 			}
+		} elseif (preg_match('#^tools/([a-z0-9_-]+)\.php$#', $request, $m)) {
+			if (is_file(APP_PATH . '/tools/debug/' . $m[1] . '.php')) {
+				$debugFile = APP_PATH . '/tools/debug/' . $m[1] . '.php';
+			}
+		}
+		if ($debugFile !== null) {
+			require $debugFile; // pengaman login (ROLE_DETAIL_USER) ada di dalam file-nya
+			break;
 		}
 
 // ---- ATAS PUBLIC -----------------------------------------------------
