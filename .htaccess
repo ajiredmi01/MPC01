@@ -1,4 +1,12 @@
 # MPC1/.htaccess
 RewriteEngine On
+
+# LAYANI LANGSUNG file yang benar-benar ada di folder /tools/
+# (mis. localhost:8897/tools/debug/debug_db.php).
+# Folder lain (storage/, migration/, dll.) TETAP di-rewrite ke public/ agar tidak bisa diunduh.
+RewriteCond %{REQUEST_URI} ^/tools/
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^ - [L]
+
 RewriteRule ^$ public/ [L]
 RewriteRule (.*) public/$1 [L]
