@@ -122,7 +122,21 @@ try {
 
 		default:
 			http_response_code(404);
-			echo "Request tidak sah.<h1>404</h1>";
+			// DIAGNOSTIK 404: tampilkan info untuk mempermudah pelacakan
+			// (url yang diterima front controller, APP_PATH, dan ketersediaan file debug)
+			$__url = htmlspecialchars($request, ENT_QUOTES, 'UTF-8');
+			$__app = htmlspecialchars(APP_PATH, ENT_QUOTES, 'UTF-8');
+			$__dbg = APP_PATH . '/tools/debug/' . basename($request);
+			$__dbgStatus = is_file($__dbg) ? 'ADA' : 'tidak ada';
+			echo "<div style=\"font-family:monospace;padding:2rem;line-height:1.7\">"
+				. "Request tidak sah.<h1>404</h1>"
+				. "<hr>"
+				. "<b>url diterima</b> : <code>{$__url}</code><br>"
+				. "<b>APP_PATH</b> : <code>{$__app}</code><br>"
+				. "<b>file tools/debug/</b> : <code>{$__dbgStatus}</code><br>"
+				. "<hr><small>Jika url diterima kosong / bukan tools/debug_db.php, berarti rewrite belum mengirim url dengan benar. "
+				. "Jika pesan ini tampil tanpa baris diagnostik, berarti kode lokal belum ter-update (jalankan: git pull origin main).</small>"
+				. "</div>";
 			break;
 	}
 } catch (Throwable $e) {
