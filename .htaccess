@@ -8,5 +8,16 @@ RewriteCond %{REQUEST_URI} ^/tools/
 RewriteCond %{REQUEST_FILENAME} -f
 RewriteRule ^ - [L]
 
+# URL PENDEK: /tools/<nama>.php -> /tools/debug/<nama>.php (internal, tanpa ganti URL di browser)
+# Hanya bila file-nya ada di folder tools/debug/ (semua file di situ berpengaman login
+# ROLE_DETAIL_USER). File lain di root tools/ TIDAK dilayani.
+# [END] = hentikan seluruh pemrosesan rewrite (mencegah loop internal redirect).
+# CATATAN: aturan ini hanya aktif jika DOCUMENT_ROOT = folder proyek (MPC1),
+#          bukan folder public/. Jika docroot = public/, gunakan dispatcher PHP
+#          di public/index.php (PR #82/#83) - .htaccess tidak bisa menyajikan
+#          file di luar docroot.
+RewriteCond %{DOCUMENT_ROOT}/tools/debug/$1.php -f
+RewriteRule ^tools/([a-z0-9_-]+)\.php$ tools/debug/$1.php [END]
+
 RewriteRule ^$ public/ [L]
 RewriteRule (.*) public/$1 [L]
