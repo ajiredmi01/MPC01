@@ -65,6 +65,9 @@
 					<div class="d-flex justify-content-between align-items-center mb-3">
 					<h4 class="m-0" id="emptyTitlesHeading"><i class="bi bi-exclamation-triangle text-warning"></i> Judul Wiki Belum Dibuat</h4>
 						<?php if ($_GET['url'] === 'articles'){ ?>
+							<button id="reloadEmptyTitles" class="btn btn-outline-warning btn-sm" style="display:none;" title="Muat ulang daftar judul">
+								<i class="bi bi-arrow-clockwise"></i> Reload
+							</button>
 							<button id="toggleEmptyTitles" class="btn btn-outline-warning btn-sm">
 								<i class="bi bi-eye"></i> Tampilkan
 							</button>
