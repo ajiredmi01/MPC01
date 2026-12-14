@@ -634,6 +634,43 @@ class ArticleService {
 	}
 
 	/**
+	 * Cari artikel yang kontennya memuat referensi wiki [[*Judul]] persis
+	 * (dipakai tombol "Sesuaikan konteks di artikel" pada daftar empty titles)
+	 */
+	public function findWikiContext($title) {
+		$needle = '[[*' . $title . ']]';
+		// instr() = pencocokan substring persis (aman dari wildcard LIKE % _)
+		$stmt = $this->pdo->prepare("SELECT id, title FROM articles WHERE instr(content, ?) > 0 ORDER BY id DESC");
+		$stmt->execute([$needle]);
+		return $stmt->fetchAll(PDO::FETCH_ASSOC);
+	}
+
+	/**
+	 * Ganti SEMUA referensi [[*Judul]] menjadi teks judul polos (hapus penanda wiki)
+	 * di seluruh artikel yang memuatnya, lalu hapus judul dari daftar empty_title.
+	 * @return int jumlah artikel yang diperbarui
+	 */
+	public function replaceWikiContext($title) {
+		$needle = '[[*' . $title . ']]';
+		$plain  = $title;
+		$stmt = $this->pdo->prepare("
+			UPDATE articles
+			SET content = replace(content, ?, ?),
+				date_update = CURRENT_TIMESTAMP,
+				byte_size = LENGTH(replace(content, ?, ?))
+			WHERE instr(content, ?) > 0
+		");
+		$stmt->execute([$needle, $plain, $needle, $plain, $needle]);
+		$updated = $stmt->rowCount();
+
+		if ($updated > 0) {
+			// tidak ada lagi [[*Judul]] -> bersihkan dari daftar empty_title
+			$this->deleteEmptyTitle($title);
+		}
+		return $updated;
+	}
+
+	/**
 	 * Cleanup empty titles that already exist in articles
 	 */
 	public function cleanupEmptyTitles() {
