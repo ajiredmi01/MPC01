@@ -98,6 +98,17 @@ try {
 		    $controller->view();
 		    break;
 
+// ---- TOOLS/DEBUG (akses via web, dengan pengaman login di masing-masing file) ----
+		// URL: /tools/debug/debug_db.php -> url=tools/debug/debug_db.php
+		// Berguna juga saat docroot menunjuk langsung ke public/ (root .htaccess tidak terbaca).
+		if (preg_match('#^tools/debug/[a-z0-9_-]+\.php$#', $request)) {
+			$debugFile = APP_PATH . '/' . $request;
+			if (is_file($debugFile)) {
+				require $debugFile; // pengaman login (ROLE_DETAIL_USER) ada di dalam file-nya
+				break;
+			}
+		}
+
 // ---- ATAS PUBLIC -----------------------------------------------------
 
 		default:
