@@ -190,12 +190,29 @@ $(document).ready(function () {
 				}
 			});
 			$('#emptyTitlesSearchWrap').slideDown(200);
+			$('#reloadEmptyTitles').show();
 		} else {
 			$btn.html('<i class="bi bi-eye"></i> Tampilkan').removeClass('btn-outline-secondary').addClass('btn-outline-warning');
 			$list.slideUp(300);
 			$('#emptyTitlesSearchWrap').slideUp(200);
+			$('#reloadEmptyTitles').hide();
 			resetEmptyTitlesFilter();
 		}
+	});
+
+	// === TOMBOL RELOAD DAFTAR JUDUL (tampil saat daftar terbuka / tombol "Sembunyikan") ===
+	// Pada halaman dashboard daftar memang tampil sejak awal -> tombol langsung muncul.
+	if ($('#emptyTitlesList').is(':visible')) {
+		$('#reloadEmptyTitles').show();
+	}
+
+	$(document).on('click', '#reloadEmptyTitles', function () {
+		const $btn = $(this);
+		$btn.prop('disabled', true).html('<i class="bi bi-arrow-clockwise"></i> Memuat...');
+		loadEmptyTitles();
+		setTimeout(() => {
+			$btn.prop('disabled', false).html('<i class="bi bi-arrow-clockwise"></i> Reload');
+		}, 500);
 	});
 
 	// === PENCARIAN JUDUL (filter sisi klien — cukup JS, tanpa API) ===
