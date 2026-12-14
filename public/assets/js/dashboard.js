@@ -58,6 +58,12 @@ $(document).ready(function () {
 						<div class="card h-100 shadow-sm">
 							<div class="card-body d-flex flex-column justify-content-center gap-2">
 								<strong class="title-multiline">${title}</strong>
+								<div class="wiki-usage-count">
+									<span class="badge ${item.usage_count > 0 ? 'bg-warning text-dark' : 'bg-secondary'}"
+										  title="Jumlah artikel yang memuat referensi [[*${title}]]">
+										<i class="bi bi-collection"></i> dipakai di ${item.usage_count || 0} artikel
+									</span>
+								</div>
 								<div class="d-flex flex-wrap gap-1">
 									<button class="btn btn-sm btn-outline-secondary adjust-wiki-context" data-title="${title}" title="Buka artikel yang memuat [[*${title}]] di modal edit">
 										<i class="bi bi-pencil-square"></i> Sesuaikan konteks di artikel
@@ -120,7 +126,8 @@ $(document).ready(function () {
 			.fail(() => showToast('Gagal koneksi', 'danger'));
 	});
 
-	// === 3b. "SESUAIKAN KONTEKS DI ARTIKEL": buka modal edit artikel yang memuat [[*Judul]] ===
+	// === 3b. "SESUAIKAN KONTEKS DI ARTIKEL": tampilkan DIALOG berisi daftar judul
+	//          artikel yang kontennya memuat referensi [[*Judul]] ===
 	$(document).on('click', '.adjust-wiki-context', function () {
 		const title = $(this).data('title');
 		$.get(`${API_ARTICLES_URL}articles.php?token=${API_TOKEN}&action=findWikiContext&title=${encodeURIComponent(title)}`, arts => {
@@ -128,24 +135,41 @@ $(document).ready(function () {
 				showToast(`Tidak ada artikel yang berisi [[*${title}]]`, 'warning');
 				return;
 			}
-			if (arts.length > 1) {
-				showToast(`Referensi ditemukan di ${arts.length} artikel — membuka yang pertama`, 'info');
-			}
-			const id = arts[0].id;
-			if (typeof openEditModalById === 'function') {
-				openEditModalById(id); // articles.js (halaman articles)
-			} else {
-				// fallback bila articles.js tidak dimuat (halaman dashboard)
-				$.get(`${API_ARTICLES_URL}articles.php?token=${API_TOKEN}&action=detail&id=${id}`, art => {
-					if (art.error) return showToast(art.error, 'danger');
-					$('#editId').val(art.id);
-					$('#editTitle').val(art.title);
-					$('#editContent').val(art.content || '');
-					$('#editHashtags').val(art.hashtags || '');
-					$('#editModal').modal('show');
-				}).fail(() => showToast('Gagal memuat artikel', 'danger'));
-			}
+
+			// Isi dialog dengan LIST judul artikel yang memuat [[*Judul]]
+			$('#wikiContextModalTitle').html(`Referensi <strong>[[*${escapeHtml(title)}]]</strong> \u2014 dipakai di ${arts.length} artikel`);
+			const $list = $('#wikiContextList').empty();
+			arts.forEach(art => {
+				$list.append(`
+					<button type="button" class="list-group-item list-group-item-action wiki-context-item" data-id="${art.id}">
+						<i class="bi bi-pencil-square text-primary"></i> ${escapeHtml(art.title)}
+						<span class="badge bg-secondary ms-2">#${art.id}</span>
+					</button>
+				`);
+			});
+			$('#wikiContextModal').data('wiki-title', title);
+			$('#wikiContextModal').modal('show');
 		}).fail(() => showToast('Gagal koneksi', 'danger'));
+	});
+
+	// === 3b-2. KLIK judul artikel pada dialog -> masuk mode edit artikel terpilih ===
+	$(document).on('click', '.wiki-context-item', function () {
+		const id = $(this).data('id');
+		$('#wikiContextModal').modal('hide');
+
+		if (typeof openEditModalById === 'function') {
+			openEditModalById(id); // articles.js (halaman articles)
+		} else {
+			// fallback bila articles.js tidak dimuat (halaman dashboard)
+			$.get(`${API_ARTICLES_URL}articles.php?token=${API_TOKEN}&action=detail&id=${id}`, art => {
+				if (art.error) return showToast(art.error, 'danger');
+				$('#editId').val(art.id);
+				$('#editTitle').val(art.title);
+				$('#editContent').val(art.content || '');
+				$('#editHashtags').val(art.hashtags || '');
+				$('#editModal').modal('show');
+			}).fail(() => showToast('Gagal memuat artikel', 'danger'));
+		}
 	});
 
 	// === 3c. "HAPUS": konfirmasi "Update sekarang?" -> ganti [[*Judul]] menjadi Judul ===
