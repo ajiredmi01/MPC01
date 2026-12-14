@@ -616,7 +616,9 @@ class ArticleService {
 	public function getEmptyTitles() {
 		$stmt = $this->pdo->query("
 			SELECT et.id, et.title,
-				   CASE WHEN a.id IS NOT NULL THEN 1 ELSE 0 END AS exists_in_articles
+				   CASE WHEN a.id IS NOT NULL THEN 1 ELSE 0 END AS exists_in_articles,
+				   (SELECT COUNT(*) FROM articles a2
+					WHERE instr(a2.content, '[[*' || et.title || ']]') > 0) AS usage_count
 			FROM empty_title et
 			LEFT JOIN articles a ON LOWER(a.title) = LOWER(et.title)
 			ORDER BY et.id DESC 
