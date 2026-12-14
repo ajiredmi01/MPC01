@@ -58,6 +58,14 @@ $(document).ready(function () {
 						<div class="card h-100 shadow-sm">
 							<div class="card-body d-flex flex-column justify-content-center gap-2">
 								<strong class="title-multiline">${title}</strong>
+								<div class="d-flex flex-wrap gap-1">
+									<button class="btn btn-sm btn-outline-secondary adjust-wiki-context" data-title="${title}" title="Buka artikel yang memuat [[*${title}]] di modal edit">
+										<i class="bi bi-pencil-square"></i> Sesuaikan konteks di artikel
+									</button>
+									<button class="btn btn-sm btn-outline-danger remove-wiki-context" data-title="${title}" title="Ganti [[*${title}]] menjadi ${title} (teks polos)">
+										<i class="bi bi-eraser"></i> Hapus
+									</button>
+								</div>
 								<div class="text-end">
 									${buttons}
 									${deleteBtn}
@@ -107,6 +115,51 @@ $(document).ready(function () {
 					showToast(`"${title}" dihapus dari daftar`, 'info');
 				} else {
 					showToast('Gagal hapus', 'danger');
+				}
+			})
+			.fail(() => showToast('Gagal koneksi', 'danger'));
+	});
+
+	// === 3b. "SESUAIKAN KONTEKS DI ARTIKEL": buka modal edit artikel yang memuat [[*Judul]] ===
+	$(document).on('click', '.adjust-wiki-context', function () {
+		const title = $(this).data('title');
+		$.get(`${API_ARTICLES_URL}articles.php?token=${API_TOKEN}&action=findWikiContext&title=${encodeURIComponent(title)}`, arts => {
+			if (!Array.isArray(arts) || arts.length === 0) {
+				showToast(`Tidak ada artikel yang berisi [[*${title}]]`, 'warning');
+				return;
+			}
+			if (arts.length > 1) {
+				showToast(`Referensi ditemukan di ${arts.length} artikel — membuka yang pertama`, 'info');
+			}
+			const id = arts[0].id;
+			if (typeof openEditModalById === 'function') {
+				openEditModalById(id); // articles.js (halaman articles)
+			} else {
+				// fallback bila articles.js tidak dimuat (halaman dashboard)
+				$.get(`${API_ARTICLES_URL}articles.php?token=${API_TOKEN}&action=detail&id=${id}`, art => {
+					if (art.error) return showToast(art.error, 'danger');
+					$('#editId').val(art.id);
+					$('#editTitle').val(art.title);
+					$('#editContent').val(art.content || '');
+					$('#editHashtags').val(art.hashtags || '');
+					$('#editModal').modal('show');
+				}).fail(() => showToast('Gagal memuat artikel', 'danger'));
+			}
+		}).fail(() => showToast('Gagal koneksi', 'danger'));
+	});
+
+	// === 3c. "HAPUS": konfirmasi "Update sekarang?" -> ganti [[*Judul]] menjadi Judul ===
+	$(document).on('click', '.remove-wiki-context', function () {
+		const title = $(this).data('title');
+		if (!confirm('Update sekarang?')) return;
+
+		$.get(`${API_ARTICLES_URL}articles.php?token=${API_TOKEN}&action=replaceWikiContext&title=${encodeURIComponent(title)}`)
+			.done(res => {
+				if (res.success) {
+					showToast(`[[*${title}]] diganti menjadi "${title}" di ${res.updated} artikel`, 'success');
+					loadEmptyTitles(); // muat ulang daftar (judul sudah dibersihkan dari empty_title)
+				} else {
+					showToast(res.message || res.error || 'Gagal update', 'danger');
 				}
 			})
 			.fail(() => showToast('Gagal koneksi', 'danger'));

@@ -59,7 +59,7 @@ $ngen   = $input['ngen'];
 
 // -------------------------------------------------------
 
-$allowedActions = ['getAll', 'searchByTitle', 'detail', 'getByIds', 'edit', 'generate', 'delete', 'resetx', 'create', 'getOwner', 'setOwner', 'removeOwner', 'getHashtagSuggestions', 'getEmptyTitles','publish', 'unpublish', 'deleteEmptyTitle', 'getRelatedArticles', 'uploadImage', 'replika', 'getComments', 'addComment', 'getCommentCount', 'getCommentsWithReplies', 'approveComment', 'deleteComment', 'getArticlesWithPendingComments'];
+$allowedActions = ['getAll', 'searchByTitle', 'detail', 'getByIds', 'edit', 'generate', 'delete', 'resetx', 'create', 'getOwner', 'setOwner', 'removeOwner', 'getHashtagSuggestions', 'getEmptyTitles','publish', 'unpublish', 'deleteEmptyTitle', 'findWikiContext', 'replaceWikiContext', 'getRelatedArticles', 'uploadImage', 'replika', 'getComments', 'addComment', 'getCommentCount', 'getCommentsWithReplies', 'approveComment', 'deleteComment', 'getArticlesWithPendingComments'];
 if (!in_array($action, $allowedActions)) {
 	http_response_code(400);
 	echo json_encode(['error' => 'Invalid action']);
@@ -546,6 +546,31 @@ switch ($action) {
 		// Manual cleanup - hapus semua title dari empty_title yang sudah ada di articles
 		$deleted = $service->cleanupEmptyTitles();
 		echo json_encode(['success' => true, 'deleted' => $deleted, 'message' => "Berhasil menghapus $deleted judul yang sudah ada"]);
+		break;
+
+	case 'findWikiContext':
+		// Cari artikel yang kontennya memuat [[*Judul]] persis
+		$title = trim($_GET['title'] ?? '');
+		if ($title === '') {
+			echo json_encode(['error' => 'Judul kosong']);
+			break;
+		}
+		echo json_encode($service->findWikiContext($title));
+		break;
+
+	case 'replaceWikiContext':
+		// Ganti [[*Judul]] -> Judul (teks polos) di semua artikel yang memuatnya
+		if (!hasPermission(ROLE_EDIT_ARTIKEL)) {
+			echo json_encode(['error' => true, 'message' => "Edit tidak diijinkan"]);
+			exit;
+		}
+		$title = trim($_GET['title'] ?? '');
+		if ($title === '') {
+			echo json_encode(['error' => 'Judul kosong']);
+			break;
+		}
+		$updated = $service->replaceWikiContext($title);
+		echo json_encode(['success' => true, 'updated' => $updated]);
 		break;
 
 	case 'getRelatedArticles':
