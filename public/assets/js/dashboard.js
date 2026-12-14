@@ -20,13 +20,13 @@ $(document).ready(function () {
 			if (!data || data.length === 0) {
 				$list.html('<p class="text-success">Semua judul ditemukan!</p>');
 				// Update heading when all titles are found
-				$('#emptyTitlesHeading').text('Judul Wiki Tidak Ditemukan');
+				$('#emptyTitlesHeading').text('Semua Judul Wiki Ditemukan');
 				return;
 			}
 
 			// Update heading with count
 			const count = data.length;
-			$('#emptyTitlesHeading').text(`Judul Wiki Tidak Ditemukan (${count} judul)`);
+			$('#emptyTitlesHeading').text(`Judul Wiki Belum Dibuat (${count} judul)`);
 
 			const $row = $('<div class="row g-3"></div>');
 			data.forEach(item => {
@@ -70,6 +70,7 @@ $(document).ready(function () {
 			});
 
 			$list.append($row);
+			resetEmptyTitlesFilter();
 		}).fail(() => $('#emptyTitlesList').html('<p class="text-danger">Gagal memuat</p>'));
 	}
 
@@ -86,7 +87,7 @@ $(document).ready(function () {
 	$(document).on('click', '.delete-empty-title', function () {
 		const title = $(this).data('title');
 		const $card = $(this).closest('.col-12'); // ← GANTI: dari li ke .col-12
-		if (!confirm(`Hapus "${title}" dari daftar tidak ditemukan?`)) return;
+		if (!confirm(`Hapus "${title}" dari daftar judul belum dibuat?`)) return;
 
 		$.get(`${API_ARTICLES_URL}articles.php?token=${API_TOKEN}&action=deleteEmptyTitle&title=${encodeURIComponent(title)}`)
 			.done(res => {
@@ -97,10 +98,10 @@ $(document).ready(function () {
 						const remainingCards = $('#emptyTitlesList .row > div').length;
 						if (remainingCards === 0) {
 							$('#emptyTitlesList').html('<p class="text-success">Semua judul ditemukan!</p>');
-							$('#emptyTitlesHeading').text('Judul Wiki Tidak Ditemukan');
+							$('#emptyTitlesHeading').text('Semua Judul Wiki Ditemukan');
 						} else {
 							// Update heading with new count
-							$('#emptyTitlesHeading').text(`Judul Wiki Tidak Ditemukan (${remainingCards} judul)`);
+							$('#emptyTitlesHeading').text(`Judul Wiki Belum Dibuat (${remainingCards} judul)`);
 						}
 					});
 					showToast(`"${title}" dihapus dari daftar`, 'info');
@@ -135,10 +136,39 @@ $(document).ready(function () {
 					loadEmptyTitles(); // Load saat pertama dibuka
 				}
 			});
+			$('#emptyTitlesSearchWrap').slideDown(200);
 		} else {
 			$btn.html('<i class="bi bi-eye"></i> Tampilkan').removeClass('btn-outline-secondary').addClass('btn-outline-warning');
 			$list.slideUp(300);
+			$('#emptyTitlesSearchWrap').slideUp(200);
+			resetEmptyTitlesFilter();
 		}
+	});
+
+	// === PENCARIAN JUDUL (filter sisi klien — cukup JS, tanpa API) ===
+	function resetEmptyTitlesFilter() {
+		$('#emptyTitlesSearch').val('');
+		$('#emptyTitlesSearchInfo').text('');
+		$('#emptyTitlesList .row > div').show();
+	}
+
+	$(document).on('input', '#emptyTitlesSearch', function () {
+		const q = this.value.trim().toLowerCase();
+		const $cards = $('#emptyTitlesList .row > div');
+		if (!$cards.length) return;
+		let visible = 0;
+		$cards.each(function () {
+			const t = $(this).find('.title-multiline').text().toLowerCase();
+			const show = !q || t.indexOf(q) !== -1;
+			$(this).toggle(show);
+			if (show) visible++;
+		});
+		const total = $cards.length;
+		$('#emptyTitlesSearchInfo').text(q ? `Menampilkan ${visible} dari ${total} judul` : '');
+	});
+
+	$(document).on('click', '#emptyTitlesSearchClear', function () {
+		resetEmptyTitlesFilter();
 	});
 
 	$(document).on('click', '.check-related', function () {
