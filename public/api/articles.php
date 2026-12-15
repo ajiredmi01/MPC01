@@ -59,7 +59,7 @@ $ngen   = $input['ngen'];
 
 // -------------------------------------------------------
 
-$allowedActions = ['getAll', 'searchByTitle', 'detail', 'getByIds', 'edit', 'generate', 'delete', 'resetx', 'create', 'getOwner', 'setOwner', 'removeOwner', 'getHashtagSuggestions', 'getEmptyTitles','publish', 'unpublish', 'deleteEmptyTitle', 'findWikiContext', 'replaceWikiContext', 'getRelatedArticles', 'uploadImage', 'replika', 'getComments', 'addComment', 'getCommentCount', 'getCommentsWithReplies', 'approveComment', 'deleteComment', 'getArticlesWithPendingComments', 'getVisitTrend', 'getTopCommentThreads', 'getGrowthStats', 'logArticleAction', 'getArticleVotes', 'voteArticle'];
+$allowedActions = ['getAll', 'searchByTitle', 'detail', 'getByIds', 'edit', 'generate', 'delete', 'resetx', 'create', 'getOwner', 'setOwner', 'removeOwner', 'getHashtagSuggestions', 'getEmptyTitles','publish', 'unpublish', 'deleteEmptyTitle', 'findWikiContext', 'replaceWikiContext', 'getRelatedArticles', 'uploadImage', 'replika', 'getComments', 'addComment', 'getCommentCount', 'getCommentsWithReplies', 'approveComment', 'approveCommentsBulk', 'deleteComment', 'getArticlesWithPendingComments', 'getVisitTrend', 'getTopCommentThreads', 'getGrowthStats', 'logArticleAction', 'getArticleVotes', 'voteArticle'];
 if (!in_array($action, $allowedActions)) {
 	http_response_code(400);
 	echo json_encode(['error' => 'Invalid action']);
@@ -941,10 +941,18 @@ switch ($action) {
 				}
 			}
 			
+			// Penandaan email komentator: jumlah komentar yang pernah dihapus per email (badge di modal)
+			try {
+				$emails = [];
+				foreach ($comments as $comment) { $emails[] = $comment['email'] ?? ''; }
+				$deletionFlags = $service->getCommenterDeletionFlags($emails);
+			} catch (Exception $e) { $deletionFlags = []; }
+			
 			echo json_encode([
 				'success' => true,
 				'article' => $article,
 				'comment_count' => $commentCount,
+				'deletion_flags' => $deletionFlags,
 				'data' => $comments
 			]);
 		} catch (Exception $e) {
@@ -975,6 +983,26 @@ switch ($action) {
 		} catch (Exception $e) {
 			http_response_code(500);
 			echo json_encode(['error' => 'Gagal approve komentar: ' . $e->getMessage()]);
+		}
+		break;
+
+	case 'approveCommentsBulk':
+		// POST: http://localhost:8897/api/articles.php?action=approveCommentsBulk&token=...
+		// Body: { comment_ids: [1, 2, 3] } — tombol [Terima] setelah [Tandai Semua]
+		$input = json_decode(file_get_contents('php://input'), true);
+		$ids = $input['comment_ids'] ?? [];
+		
+		if (!is_array($ids) || count($ids) === 0) {
+			echo json_encode(['error' => 'Tidak ada komentar yang ditandai']);
+			break;
+		}
+		
+		try {
+			$approved = $service->approveCommentsBulk($ids);
+			echo json_encode(['success' => true, 'approved' => $approved, 'message' => $approved . ' komentar di-approve']);
+		} catch (Exception $e) {
+			http_response_code(500);
+			echo json_encode(['error' => 'Gagal approve massal: ' . $e->getMessage()]);
 		}
 		break;
 

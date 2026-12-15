@@ -1443,6 +1443,59 @@ $(document).ready(function () {
 		});
 	});
 
+	// === AKSI MASSAL KOMENTAR: checkbox, [Tandai Semua], [Terima] ===
+	// Checkbox diubah → update status tombol [Terima]
+	$(document).on('change', '#commentsList .comment-mark', function () {
+		updateApproveMarkedState();
+	});
+
+	// [Tandai Semua] → centang semua checkbox komentar
+	$(document).on('click', '#btnMarkAllComments', function () {
+		$('#commentsList .comment-mark').prop('checked', true);
+		updateApproveMarkedState();
+	});
+
+	// [Terima] → approve semua komentar yang ditandai (hanya yang belum approved)
+	$(document).on('click', '#btnApproveMarked', function () {
+		const ids = [];
+		$('#commentsList .comment-mark:checked').each(function () {
+			if ($(this).data('approved') != 1) ids.push($(this).data('id'));
+		});
+		if (ids.length === 0) {
+			showToast('Tidak ada komentar baru yang ditandai', 'warning');
+			return;
+		}
+		if (!confirm(`Terima (approve) ${ids.length} komentar yang ditandai?`)) return;
+		
+		const $btn = $(this);
+		$btn.prop('disabled', true).html('<i class="bi bi-hourglass-split"></i>');
+		
+		$.ajax({
+			url: `${API_URL_ARTICLES}articles.php?token=${API_TOKEN}&action=approveCommentsBulk`,
+			method: 'POST',
+			contentType: 'application/json',
+			data: JSON.stringify({ comment_ids: ids })
+		})
+		.done(res => {
+			if (res.success) {
+				showToast(res.message || `${ids.length} komentar berhasil di-approve!`, 'success');
+				const articleId = window.currentCommentsArticleId;
+				if (articleId) openCommentsModal(articleId);
+				loadArticles(currentPage, searchQuery);
+				if (typeof window.loadPendingCommentsArticles === 'function') {
+					window.loadPendingCommentsArticles();
+				}
+			} else {
+				showToast(res.message || res.error || 'Gagal approve massal', 'danger');
+				$btn.prop('disabled', false).html('<i class="bi bi-check-all"></i> Terima');
+			}
+		})
+		.fail(() => {
+			showToast('Gagal approve massal', 'danger');
+			$btn.prop('disabled', false).html('<i class="bi bi-check-all"></i> Terima');
+		});
+	});
+
 	// === FIX: Blur focused element before modal hides to prevent aria-hidden warning ===
 	$('#commentsModal, #detailModal, #editModal, #createModal').on('hide.bs.modal', function () {
 		const activeEl = document.activeElement;
@@ -1461,6 +1514,21 @@ $(document).ready(function () {
 	}
 
 }); // EO document.ready ------------------------
+
+// === HELPER AKSI MASSAL KOMENTAR ===
+// Update status tombol [Terima] + teks info (aktif hanya jika ada yang ditandai)
+function updateApproveMarkedState() {
+	const total = $('#commentsList .comment-mark:checked').length;
+	$('#btnApproveMarked').prop('disabled', total === 0);
+	$('#commentsMarkInfo').text(total > 0 ? `${total} komentar ditandai` : '');
+}
+
+// Reset semua tanda (uncheck + matikan [Terima] + hapus info)
+function resetCommentsMarking() {
+	$('#commentsList .comment-mark').prop('checked', false);
+	$('#btnApproveMarked').prop('disabled', true).html('<i class="bi bi-check-all"></i> Terima');
+	$('#commentsMarkInfo').text('');
+}
 
 // === FUNGSI BUKA MODAL KOMENTAR ===
 function openCommentsModal(articleId) {
@@ -1493,6 +1561,12 @@ function openCommentsModal(articleId) {
 			$('#commentsViewCount').text(response.article?.views || 0);
 			$('#commentsCount').text(response.comment_count || 0);
 			
+			// Penandaan email komentator (jumlah komentar yang pernah dihapus per email)
+			window.currentCommentDeletionFlags = response.deletion_flags || {};
+			
+			// Reset tanda massal dari artikel sebelumnya
+			resetCommentsMarking();
+			
 			// Render komentar
 			const comments = response.data || [];
 			if (comments.length === 0) {
@@ -1503,6 +1577,7 @@ function openCommentsModal(articleId) {
 			// Build comment tree
 			const commentTree = buildCommentTree(comments);
 			$list.html(renderCommentTree(commentTree, 0));
+			updateApproveMarkedState();
 		})
 		.fail(() => {
 			$list.html('<p class="text-danger text-center"><i class="bi bi-exclamation-circle"></i> Gagal memuat komentar.</p>');
@@ -1552,6 +1627,16 @@ function renderCommentTree(comments, level = 0) {
 		const bgClass = isApproved ? '' : 'bg-light border-warning';
 		const isReply = level > 0;
 		
+		// Checkbox penandaan (untuk aksi massal Tandai Semua / Terima)
+		const markBox = `<input type="checkbox" class="form-check-input comment-mark ms-1" data-id="${c.id}" data-approved="${c.is_approved}" data-email="${escapeHtml(c.email || '')}" title="Tandai komentar">`;
+		
+		// Badge penandaan email: jumlah komentar komentator ini yang sudah dihapus
+		const delFlags = window.currentCommentDeletionFlags || {};
+		const delCount = delFlags[String(c.email || '').toLowerCase()] || 0;
+		const delBadge = delCount > 0 
+			? `<span class="badge bg-danger-subtle text-danger border border-danger-subtle ms-1" title="Email ini sudah memiliki ${delCount} komentar yang dihapus"><i class="bi bi-trash3"></i> ${delCount} dihapus</span>` 
+			: '';
+		
 		// Tombol aksi admin
 		const approveBtn = !isApproved 
 			? `<button class="btn btn-sm btn-success approve-comment-btn" data-id="${c.id}" title="Approve komentar"><i class="bi bi-check-lg"></i></button>` 
@@ -1563,9 +1648,11 @@ function renderCommentTree(comments, level = 0) {
 				<div class="card ${bgClass}">
 					<div class="card-body py-2 px-3">
 						<div class="d-flex justify-content-between align-items-start mb-1">
-							<div>
-								<strong class="text-primary">${escapeHtml(c.name)}</strong>
+							<div class="d-flex align-items-center flex-wrap">
+								${markBox}
+								<strong class="text-primary ms-1">${escapeHtml(c.name)}</strong>
 								${statusBadge}
+								${delBadge}
 								${isReply ? '<span class="badge bg-info ms-1"><i class="bi bi-reply"></i> Balasan</span>' : ''}
 							</div>
 							<div class="d-flex align-items-center gap-2">

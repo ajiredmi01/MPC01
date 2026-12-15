@@ -99,6 +99,14 @@ class ArticleService {
 			CREATE INDEX IF NOT EXISTS idx_votes_article ON article_votes(article_id);
 			CREATE INDEX IF NOT EXISTS idx_votes_vote ON article_votes(vote);
 
+			-- PENANDAAN EMAIL KOMENTATOR: jumlah komentar yang telah dihapus per email
+			-- (diisi otomatis setiap deleteComment; 1 kenaikan per komentar terhapus)
+			CREATE TABLE IF NOT EXISTS commenter_deletion_stats (
+				email		TEXT PRIMARY KEY,
+				deleted_count	INTEGER NOT NULL DEFAULT 0,
+				updated_at	DATETIME DEFAULT (datetime('now', 'localtime'))
+			);
+
 	";
 	$this->pdo->exec($sql);
 	// Tambah kolom jika tabel sudah ada (biar aman saat update)
@@ -1014,13 +1022,50 @@ class ArticleService {
 		return $stmt->rowCount() > 0;
 	}
 
+	/** APPROVE MASSAL (tombol [Terima] setelah [Tandai Semua]) — kembalikan jumlah yang di-approve */
+	public function approveCommentsBulk(array $commentIds) {
+		$ids = array_values(array_unique(array_filter(array_map('intval', $commentIds), function ($v) { return $v > 0; })));
+		if (!$ids) return 0;
+		$in = implode(',', array_fill(0, count($ids), '?'));
+		$stmt = $this->pdo->prepare("UPDATE comments SET is_approved = 1 WHERE id IN ($in) AND is_approved = 0");
+		$stmt->execute($ids);
+		return $stmt->rowCount();
+	}
+
+	/** PENANDAAN EMAIL: map email => jumlah komentar yang sudah dihapus (untuk badge di modal komentar) */
+	public function getCommenterDeletionFlags(array $emails) {
+		$emails = array_values(array_unique(array_filter(array_map(function ($e) { return strtolower(trim((string)$e)); }, $emails))));
+		if (!$emails) return [];
+		$in = implode(',', array_fill(0, count($emails), '?'));
+		$stmt = $this->pdo->prepare("SELECT email, deleted_count FROM commenter_deletion_stats WHERE email IN ($in)");
+		$stmt->execute($emails);
+		$map = [];
+		foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) { $map[$r['email']] = (int)$r['deleted_count']; }
+		return $map;
+	}
+
 	/**
 	 * Delete comment
 	 */
 	public function deleteComment($commentId) {
+		// Ambil email semua komentar yang akan terhapus (target + balasannya) SEBELUM DELETE
+		// untuk menandai email komentator: jumlah komentar dihapus +1 per komentar
+		$get = $this->pdo->prepare("SELECT email FROM comments WHERE id = ? OR parent_id = ?");
+		$get->execute([$commentId, $commentId]);
+		$emails = $get->fetchAll(PDO::FETCH_COLUMN);
+
 		$stmt = $this->pdo->prepare("DELETE FROM comments WHERE id = ? OR parent_id = ?");
 		$stmt->execute([$commentId, $commentId]);
-		return $stmt->rowCount() > 0;
+		$deleted = $stmt->rowCount() > 0;
+
+		if ($deleted && $emails) {
+			// UPSERT: tambah 1 per komentar terhapus untuk email terkait
+			$upd = $this->pdo->prepare("INSERT INTO commenter_deletion_stats (email, deleted_count, updated_at)
+				VALUES (?, 1, datetime('now', 'localtime'))
+				ON CONFLICT(email) DO UPDATE SET deleted_count = deleted_count + 1, updated_at = datetime('now', 'localtime')");
+			foreach ($emails as $em) { $upd->execute([strtolower(trim((string)$em))]); }
+		}
+		return $deleted;
 	}
 
 	/**

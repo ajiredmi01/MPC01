@@ -150,6 +150,16 @@ CREATE TABLE IF NOT EXISTS article_votes (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================
+-- TABLE: commenter_deletion_stats (PENANDAAN EMAIL KOMENTATOR —
+-- jumlah komentar yang telah dihapus per email; 1 kenaikan per komentar terhapus)
+-- ============================================
+CREATE TABLE IF NOT EXISTS commenter_deletion_stats (
+    email VARCHAR(255) PRIMARY KEY,
+    deleted_count INT UNSIGNED NOT NULL DEFAULT 0,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================
 -- TABLE: users
 -- ============================================
 CREATE TABLE IF NOT EXISTS users (
