@@ -72,6 +72,32 @@ class ArticleService {
 			);
 			CREATE INDEX IF NOT EXISTS idx_visit_log_date ON article_visit_log(visit_date);
 			CREATE INDEX IF NOT EXISTS idx_visit_log_article ON article_visit_log(article_id);
+			CREATE INDEX IF NOT EXISTS idx_comments_article ON comments(article_id);
+
+			-- LOG AKSI ARTIKEL (copy markdown / unduh PDF / unduh markdown)
+			-- 1 insert per aksi; agregasi per artikel dihitung saat panel statistik dibuka
+			CREATE TABLE IF NOT EXISTS article_action_log (
+				id 			INTEGER PRIMARY KEY AUTOINCREMENT,
+				article_id	INTEGER NOT NULL,
+				action		TEXT NOT NULL,
+				action_date	DATE NOT NULL,
+				created_at	DATETIME DEFAULT (datetime('now', 'localtime')),
+				FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE
+			);
+			CREATE INDEX IF NOT EXISTS idx_action_log_article ON article_action_log(article_id, action);
+			CREATE INDEX IF NOT EXISTS idx_action_log_date ON article_action_log(action_date);
+
+			-- VOTING PEMBACA: 'benar' / 'meragukan' / 'salah_total' (1 vote per user per artikel, WAJIB sesi login)
+			CREATE TABLE IF NOT EXISTS article_votes (
+				id 			INTEGER PRIMARY KEY AUTOINCREMENT,
+				article_id	INTEGER NOT NULL,
+				user_id		INTEGER NOT NULL,
+				vote		TEXT NOT NULL,
+				created_at	DATETIME DEFAULT (datetime('now', 'localtime')),
+				UNIQUE(article_id, user_id)
+			);
+			CREATE INDEX IF NOT EXISTS idx_votes_article ON article_votes(article_id);
+			CREATE INDEX IF NOT EXISTS idx_votes_vote ON article_votes(vote);
 
 	";
 	$this->pdo->exec($sql);
@@ -439,6 +465,129 @@ class ArticleService {
 			$r['content'] = $cut;
 		}
 		return $rows;
+	}
+
+	/* ================= STATISTIK PERKEMBANGAN ARTIKEL ================= */
+
+	/** Catat aksi pembaca: copy_md / download_pdf / download_md (1 insert per aksi) */
+	public function logArticleAction($articleId, $action) {
+		$allowed = ['copy_md', 'download_pdf', 'download_md'];
+		if (!in_array($action, $allowed, true)) return false;
+		$stmt = $this->pdo->prepare("INSERT INTO article_action_log (article_id, action, action_date) VALUES (?, ?, ?)");
+		return $stmt->execute([(int)$articleId, $action, date('Y-m-d')]);
+	}
+
+	/** Rekap vote artikel: ['benar'=>n,'meragukan'=>n,'salah_total'=>n,'total'=>n,'my_vote'=>..null] */
+	public function getArticleVotes($articleId, $userId = null) {
+		$stmt = $this->pdo->prepare("SELECT vote, COUNT(*) AS n FROM article_votes WHERE article_id = ? GROUP BY vote");
+		$stmt->execute([(int)$articleId]);
+		$out = ['benar' => 0, 'meragukan' => 0, 'salah_total' => 0, 'total' => 0, 'my_vote' => null];
+		foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+			if (isset($out[$row['vote']])) { $out[$row['vote']] = (int)$row['n']; $out['total'] += (int)$row['n']; }
+		}
+		if ($userId) {
+			$v = $this->pdo->prepare("SELECT vote FROM article_votes WHERE article_id = ? AND user_id = ?");
+			$v->execute([(int)$articleId, (int)$userId]);
+			$mine = $v->fetchColumn();
+			if ($mine !== false) $out['my_vote'] = $mine;
+		}
+		return $out;
+	}
+
+	/** Simpan/update vote pembaca (WAJIB dipanggil hanya untuk user bersesi login) */
+	public function voteArticle($articleId, $userId, $vote) {
+		$allowed = ['benar', 'meragukan', 'salah_total'];
+		if (!in_array($vote, $allowed, true)) return false;
+		// Upsert: 1 vote per user per artikel (pilih ulang = ganti)
+		$stmt = $this->pdo->prepare("INSERT OR REPLACE INTO article_votes (article_id, user_id, vote) VALUES (?, ?, ?)");
+		return $stmt->execute([(int)$articleId, (int)$userId, $vote]);
+	}
+
+	/** 10 artikel tercepat dikomentari (selisih tanggal artikel -> komentar pertama, detik) */
+	public function getFastestCommented($limit = 10) {
+		$limit = max(1, min(20, (int)$limit));
+		$sql = "SELECT a.id, a.title, a.date_add AS article_date, MIN(c.date_add) AS first_comment,
+				CAST((julianday(MIN(c.date_add)) - julianday(a.date_add)) * 86400 AS INTEGER) AS seconds
+				FROM articles a
+				JOIN comments c ON c.article_id = a.id AND c.is_approved = 1
+				WHERE a.is_publish = 1 AND a.date_add IS NOT NULL AND c.date_add IS NOT NULL
+				GROUP BY a.id, a.title, a.date_add
+				HAVING seconds >= 0
+				ORDER BY seconds ASC, a.id DESC
+				LIMIT $limit";
+		return $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+	}
+
+	/** 10 artikel butuh promosi: publish >= 7 hari dengan kunjungan paling sedikit */
+	public function getNeedsPromotion($limit = 10) {
+		$limit = max(1, min(20, (int)$limit));
+		$cutoff = date('Y-m-d H:i:s', strtotime('-7 days'));
+		$sql = "SELECT a.id, a.title, a.views, a.date_add,
+				(SELECT COUNT(*) FROM comments c WHERE c.article_id = a.id AND c.is_approved = 1) AS comment_count
+				FROM articles a
+				WHERE a.is_publish = 1 AND a.date_add <= ?
+				ORDER BY a.views ASC, a.date_add ASC
+				LIMIT $limit";
+		$stmt = $this->pdo->prepare($sql);
+		$stmt->execute([$cutoff]);
+		return $stmt->fetchAll(PDO::FETCH_ASSOC);
+	}
+
+	/** 10 artikel dengan copy markdown / unduh PDF / unduh markdown terbanyak */
+	public function getTopActionArticles($limit = 10) {
+		$limit = max(1, min(20, (int)$limit));
+		$sql = "SELECT a.id, a.title,
+				SUM(CASE WHEN l.action = 'copy_md' THEN 1 ELSE 0 END) AS copy_md,
+				SUM(CASE WHEN l.action = 'download_pdf' THEN 1 ELSE 0 END) AS download_pdf,
+				SUM(CASE WHEN l.action = 'download_md' THEN 1 ELSE 0 END) AS download_md,
+				COUNT(*) AS total
+				FROM article_action_log l
+				JOIN articles a ON a.id = l.article_id
+				GROUP BY a.id, a.title
+				ORDER BY total DESC, a.id DESC
+				LIMIT $limit";
+		return $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+	}
+
+	/** Rekap vote per artikel (bahan ranking benar/meragukan/salah total + agregat penulis) */
+	public function getVoteSummary($limit = 100) {
+		$limit = max(1, min(500, (int)$limit));
+		$sql = "SELECT a.id, a.title,
+				SUM(CASE WHEN v.vote = 'benar' THEN 1 ELSE 0 END) AS benar,
+				SUM(CASE WHEN v.vote = 'meragukan' THEN 1 ELSE 0 END) AS meragukan,
+				SUM(CASE WHEN v.vote = 'salah_total' THEN 1 ELSE 0 END) AS salah_total,
+				COUNT(*) AS total
+				FROM article_votes v
+				JOIN articles a ON a.id = v.article_id
+				GROUP BY a.id, a.title
+				ORDER BY total DESC, a.id DESC
+				LIMIT $limit";
+		return $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+	}
+
+	/** Statistik dasar per artikel (views + komentar + vote) untuk agregasi penulis */
+	public function getArticleBaseStats() {
+		$sql = "SELECT a.id, a.title, a.views,
+				(SELECT COUNT(*) FROM comments c WHERE c.article_id = a.id AND c.is_approved = 1) AS comment_count,
+				(SELECT COUNT(*) FROM article_votes v WHERE v.article_id = a.id AND v.vote = 'benar') AS vote_benar,
+				(SELECT COUNT(*) FROM article_votes v WHERE v.article_id = a.id AND v.vote = 'meragukan') AS vote_meragukan,
+				(SELECT COUNT(*) FROM article_votes v WHERE v.article_id = a.id AND v.vote = 'salah_total') AS vote_salah_total
+				FROM articles a";
+		return $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+	}
+
+	/** 10 komentator paling aktif: jumlah artikel berbeda yang dikomentarinya */
+	public function getActiveCommenters($limit = 10) {
+		$limit = max(1, min(20, (int)$limit));
+		$sql = "SELECT name, email,
+				COUNT(DISTINCT article_id) AS article_count,
+				COUNT(*) AS comment_count
+				FROM comments
+				WHERE is_approved = 1 AND email IS NOT NULL AND email != ''
+				GROUP BY email, name
+				ORDER BY article_count DESC, comment_count DESC, name ASC
+				LIMIT $limit";
+		return $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
 	}
 
 	public function getByTitle($title, $requirePublished = false) {

@@ -89,6 +89,38 @@
 							</div>
 						</div>
 					</div>
+
+					<div class="row g-3 mt-3">
+						<div class="col-12 col-lg-7">
+							<div class="card shadow-sm h-100">
+								<div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+									<span class="fw-bold"><i class="bi bi-rocket-takeoff text-success"></i> Perkembangan Artikel</span>
+									<ul class="nav nav-pills nav-fill growth-tabs" id="growthTabs">
+										<li class="nav-item"><button type="button" class="nav-link active py-1 px-2" data-tab="fastest" title="Selisih tanggal artikel dengan komentar pertama">⚡ Tercepat</button></li>
+										<li class="nav-item"><button type="button" class="nav-link py-1 px-2" data-tab="promotion" title="Publish >= 7 hari dengan kunjungan paling sedikit">📣 Butuh Promosi</button></li>
+										<li class="nav-item"><button type="button" class="nav-link py-1 px-2" data-tab="actions" title="Copy markdown / unduh PDF / unduh markdown">📋 Copy/Unduh</button></li>
+										<li class="nav-item"><button type="button" class="nav-link py-1 px-2" data-tab="votes" title="Penilaian pembaca (wajib login)">⭐ Rating</button></li>
+									</ul>
+								</div>
+								<div class="card-body" id="growthList" style="max-height:420px;overflow-y:auto"><p class="text-muted">Memuat...</p></div>
+							</div>
+						</div>
+						<div class="col-12 col-lg-5">
+							<div class="card shadow-sm h-100">
+								<div class="card-header bg-white fw-bold"><i class="bi bi-people text-primary"></i> Statistik Penulis</div>
+								<div class="card-body p-0" id="authorStats" style="max-height:420px;overflow-y:auto"><p class="text-muted m-3">Memuat...</p></div>
+							</div>
+						</div>
+					</div>
+
+					<div class="row g-3 mt-3">
+						<div class="col-12">
+							<div class="card shadow-sm">
+								<div class="card-header bg-white fw-bold"><i class="bi bi-chat-heart text-info"></i> Komentator Paling Aktif <small class="text-muted fw-normal">(jumlah artikel berbeda yang dikomentarinya)</small></div>
+								<div class="card-body" id="activeCommenters"><p class="text-muted">Memuat...</p></div>
+							</div>
+						</div>
+					</div>
 				</div>
 
 				<!-- DAFTAR JUDUL YANG TIDAK DITEMUKAN -->

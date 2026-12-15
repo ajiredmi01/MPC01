@@ -41,6 +41,11 @@ class OwnerService {
         }
     }
 
+    // Ambil semua relasi owner -> artikel (untuk agregasi statistik penulis)
+    public function getAllOwners() {
+        return $this->pdo->query("SELECT iduser, idarticle FROM owners")->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     // Hapus kepemilikan
     public function removeOwner($iduser, $idarticle) {
         $stmt = $this->pdo->prepare("DELETE FROM owners WHERE iduser = ? AND idarticle = ?");

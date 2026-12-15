@@ -220,6 +220,36 @@ $htmlContent = str_replace('<a ', '<a class="text-primary fw-medium" ', $htmlCon
                     <div class="article-content lh-lg">
                         <?= $htmlContent ?>
                     </div>
+
+                    <?php
+                    // TOOLBAR COPY/UNDUH + VOTING PEMBACA (statistik perkembangan artikel)
+                    $isLoggedIn = !empty($_SESSION['_user']['logged_in']);
+                    $currentUserId = $isLoggedIn ? (int)($_SESSION['_user']['user_id'] ?? 0) : 0;
+                    ?>
+                    <hr class="mt-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Bagikan konten">
+                            <button type="button" id="btnCopyMd" class="btn btn-outline-secondary" title="Salin seluruh konten sebagai markdown">
+                                <i class="bi bi-clipboard"></i> Copy Markdown
+                            </button>
+                            <button type="button" id="btnDownloadMd" class="btn btn-outline-secondary" title="Unduh konten sebagai file .md">
+                                <i class="bi bi-filetype-md"></i> Unduh Markdown
+                            </button>
+                            <button type="button" id="btnDownloadPdf" class="btn btn-outline-secondary" title="Simpan sebagai PDF (via dialog cetak)">
+                                <i class="bi bi-file-earmark-pdf"></i> Unduh PDF
+                            </button>
+                        </div>
+                        <div id="voteBox" class="d-flex flex-wrap align-items-center gap-2" data-logged-in="<?= $isLoggedIn ? '1' : '0' ?>">
+                            <span class="small text-muted">Nilai artikel ini:</span>
+                            <button type="button" class="btn btn-sm vote-btn<?= $isLoggedIn ? '' : ' disabled' ?>" data-vote="benar" title="Konten akurat dan membantu">✅ Benar <span class="badge bg-success" id="voteBenar">0</span></button>
+                            <button type="button" class="btn btn-sm vote-btn<?= $isLoggedIn ? '' : ' disabled' ?>" data-vote="meragukan" title="Perlu verifikasi lebih lanjut">🤔 Meragukan <span class="badge bg-warning text-dark" id="voteMeragukan">0</span></button>
+                            <button type="button" class="btn btn-sm vote-btn<?= $isLoggedIn ? '' : ' disabled' ?>" data-vote="salah_total" title="Konten tidak akurat">❌ Salah Total <span class="badge bg-danger" id="voteSalah">0</span></button>
+                        </div>
+                    </div>
+                    <?php if (!$isLoggedIn): ?>
+                        <p class="small text-muted mt-2 mb-0"><i class="bi bi-info-circle"></i> <a href="<?= BASE_URL ?>login">Login</a> diperlukan untuk memberi penilaian. (1 penilaian per pengguna per artikel — dapat diubah)</p>
+                    <?php endif; ?>
+                    <div id="voteMessage" class="small mt-2" style="display:none;"></div>
                 </article>
 
                 <!-- RELATED ARTICLES SECTION -->
@@ -522,4 +552,110 @@ $htmlContent = str_replace('<a ', '<a class="text-primary fw-medium" ', $htmlCon
                 window.upgradeImageLinks(document.querySelector('.article-content'));
             }
         });
+    </script>
+
+    <!-- Copy/Unduh konten + Voting pembaca (tercatat di statistik /articles) -->
+    <script>
+        (function () {
+            const articleId = <?= (int)$article['id'] ?>;
+            const rawMarkdown = <?= json_encode($article['content'] ?? '') ?>;
+            const apiBase = (typeof BASE_URL !== 'undefined' ? BASE_URL : '/') + 'api/articles.php?action=';
+            const pubToken = '<?= htmlspecialchars($apiToken) ?>';
+            const isLoggedIn = document.getElementById('voteBox') &&
+                document.getElementById('voteBox').dataset.loggedIn === '1';
+
+            function logAction(action) {
+                // 1 insert per aksi — jangan biarkan gagal mengganggu pengguna
+                fetch(apiBase + 'logArticleAction&article_id=' + articleId + '&action_log=' + action + '&token=' + pubToken)
+                    .catch(function () {});
+            }
+
+            // === COPY MARKDOWN ===
+            const btnCopy = document.getElementById('btnCopyMd');
+            if (btnCopy) btnCopy.addEventListener('click', function () {
+                const done = function () {
+                    logAction('copy_md');
+                    btnCopy.innerHTML = '<i class="bi bi-check2"></i> Tersalin!';
+                    setTimeout(function () { btnCopy.innerHTML = '<i class="bi bi-clipboard"></i> Copy Markdown'; }, 1500);
+                };
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(rawMarkdown).then(done).catch(function () { fallbackCopy(); });
+                } else { fallbackCopy(); }
+                function fallbackCopy() {
+                    const ta = document.createElement('textarea');
+                    ta.value = rawMarkdown;
+                    document.body.appendChild(ta);
+                    ta.select();
+                    try { document.execCommand('copy'); done(); } catch (e) {}
+                    document.body.removeChild(ta);
+                }
+            });
+
+            // === UNDUH MARKDOWN ===
+            const btnMd = document.getElementById('btnDownloadMd');
+            if (btnMd) btnMd.addEventListener('click', function () {
+                const blob = new Blob([rawMarkdown], { type: 'text/markdown;charset=utf-8' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = (document.querySelector('h1') ? document.querySelector('h1').textContent.trim().replace(/[^a-z0-9]+/gi, '-').toLowerCase() : 'artikel') + '.md';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(a.href);
+                logAction('download_md');
+            });
+
+            // === UNDUH PDF (via dialog cetak browser) ===
+            const btnPdf = document.getElementById('btnDownloadPdf');
+            if (btnPdf) btnPdf.addEventListener('click', function () {
+                logAction('download_pdf');
+                window.print();
+            });
+
+            // === VOTING (wajib login — divalidasi juga di server) ===
+            const msg = document.getElementById('voteMessage');
+            function showMsg(text, cls) {
+                if (!msg) return;
+                msg.className = 'small mt-2 ' + (cls || 'text-muted');
+                msg.textContent = text;
+                msg.style.display = 'block';
+            }
+            function applyVotes(data) {
+                if (!data) return;
+                document.getElementById('voteBenar').textContent = data.benar || 0;
+                document.getElementById('voteMeragukan').textContent = data.meragukan || 0;
+                document.getElementById('voteSalah').textContent = data.salah_total || 0;
+                document.querySelectorAll('.vote-btn').forEach(function (b) {
+                    b.classList.toggle('active', b.dataset.vote === data.my_vote);
+                });
+            }
+            // Muat rekap vote saat halaman dibuka
+            fetch(apiBase + 'getArticleVotes&article_id=' + articleId + '&token=' + pubToken)
+                .then(function (r) { return r.json(); })
+                .then(function (res) { if (res && res.success) applyVotes(res.data); })
+                .catch(function () {});
+            document.querySelectorAll('.vote-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    if (!isLoggedIn) {
+                        showMsg('Login diperlukan untuk memberi penilaian.', 'text-danger');
+                        return;
+                    }
+                    btn.disabled = true;
+                    fetch(apiBase + 'voteArticle&article_id=' + articleId + '&vote=' + encodeURIComponent(btn.dataset.vote) + '&token=' + pubToken)
+                        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+                        .then(function (res) {
+                            btn.disabled = false;
+                            if (res.ok && res.j && res.j.success) {
+                                applyVotes(res.j.data);
+                                showMsg('Penilaian tersimpan. Terima kasih!', 'text-success');
+                            } else if (res.j && res.j.need_login) {
+                                showMsg('Sesi berakhir — login ulang untuk memberi penilaian.', 'text-danger');
+                            } else {
+                                showMsg((res.j && res.j.error) || 'Gagal menyimpan penilaian.', 'text-danger');
+                            }
+                        })
+                        .catch(function () { btn.disabled = false; showMsg('Gagal terhubung ke server.', 'text-danger'); });
+                });
+            });
+        })();
     </script>
