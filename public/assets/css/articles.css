@@ -1306,3 +1306,25 @@ body.md-syntax-off .md-hl-wrap.md-hl-on > textarea.markdown-textarea { color: in
 	line-height: 22px;
 	flex: 0 0 auto;
 }
+
+/* ============================================================
+   LINK CARD ARTIKEL DI KOMENTAR (URL /artikel/<slug> di-paste)
+   Opsi 1: teks ber-link  |  Opsi 2: gambar thumb + teks ber-link
+   ============================================================ */
+.comment-art-link {
+	text-decoration: none;
+}
+.comment-art-link:hover { text-decoration: underline; }
+.comment-art-card {
+	text-decoration: none;
+	color: inherit;
+}
+.comment-art-card:hover .comment-art-thumb { opacity: .85; }
+.comment-art-thumb {
+	width: 48px;
+	height: 36px;
+	object-fit: cover;
+	border-radius: 4px;
+	border: 1px solid #dee2e6;
+	flex: 0 0 auto;
+}

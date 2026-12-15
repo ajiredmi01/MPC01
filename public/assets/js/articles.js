@@ -1659,6 +1659,14 @@ function openCommentsModal(articleId) {
 			const commentTree = buildCommentTree(comments);
 			$list.html(renderCommentTree(commentTree, 0));
 			updateApproveMarkedState();
+			// URL /artikel/<slug> yang di-paste -> link card (teks / gambar+teks)
+			if (typeof window.upgradeCommentArticleLinks === 'function') {
+				window.upgradeCommentArticleLinks($list[0], {
+					apiBase: `${API_URL_ARTICLES}articles.php?action=`,
+					token: API_TOKEN,
+					siteName: 'MPC1'
+				});
+			}
 		})
 		.fail(() => {
 			$list.html('<p class="text-danger text-center"><i class="bi bi-exclamation-circle"></i> Gagal memuat komentar.</p>');

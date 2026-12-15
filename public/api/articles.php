@@ -59,7 +59,7 @@ $ngen   = $input['ngen'];
 
 // -------------------------------------------------------
 
-$allowedActions = ['getAll', 'searchByTitle', 'detail', 'getByIds', 'edit', 'generate', 'delete', 'resetx', 'create', 'getOwner', 'setOwner', 'removeOwner', 'getHashtagSuggestions', 'getEmptyTitles','publish', 'unpublish', 'deleteEmptyTitle', 'findWikiContext', 'replaceWikiContext', 'getRelatedArticles', 'uploadImage', 'replika', 'getComments', 'addComment', 'getCommentCount', 'getCommentsWithReplies', 'approveComment', 'approveCommentsBulk', 'rejectCommentsBulk', 'deleteComment', 'getArticlesWithPendingComments', 'getVisitTrend', 'getTopCommentThreads', 'getGrowthStats', 'logArticleAction', 'getArticleVotes', 'voteArticle'];
+$allowedActions = ['getAll', 'searchByTitle', 'detail', 'getByIds', 'edit', 'generate', 'delete', 'resetx', 'create', 'getOwner', 'setOwner', 'removeOwner', 'getHashtagSuggestions', 'getEmptyTitles','publish', 'unpublish', 'deleteEmptyTitle', 'findWikiContext', 'replaceWikiContext', 'getRelatedArticles', 'uploadImage', 'replika', 'getComments', 'addComment', 'getCommentCount', 'getCommentsWithReplies', 'approveComment', 'approveCommentsBulk', 'rejectCommentsBulk', 'deleteComment', 'getArticlesWithPendingComments', 'getVisitTrend', 'getTopCommentThreads', 'getGrowthStats', 'logArticleAction', 'getArticleVotes', 'voteArticle', 'resolveArticleLinks'];
 if (!in_array($action, $allowedActions)) {
 	http_response_code(400);
 	echo json_encode(['error' => 'Invalid action']);
@@ -77,7 +77,7 @@ if (empty($token)) {
 }
 
 // Validasi token: bisa menggunakan token admin atau PUBLIC_API_TOKEN untuk komentar
-$publicActions = ['getComments', 'addComment', 'logArticleAction', 'getArticleVotes', 'voteArticle'];
+$publicActions = ['getComments', 'addComment', 'logArticleAction', 'getArticleVotes', 'voteArticle', 'resolveArticleLinks'];
 $isPublicAction = in_array($action, $publicActions);
 $publicToken = defined('PUBLIC_API_TOKEN') ? PUBLIC_API_TOKEN : 'pub_' . md5('mpc1_public_comments_' . date('Y-m-d'));
 
@@ -1216,6 +1216,19 @@ switch ($action) {
 		} catch (Exception $e) {
 			http_response_code(500);
 			echo json_encode(['error' => 'Gagal memuat statistik: ' . $e->getMessage()]);
+		}
+		break;
+
+	case 'resolveArticleLinks':
+		// GET: http://localhost:8897/api/articles.php?action=resolveArticleLinks&slugs=slug-a,slug-b&token=...
+		// Resolusi URL /artikel/<slug> yang dipaste di komentar -> judul + thumbnail (opsi render link card)
+		$rawSlugs = $_GET['slugs'] ?? '';
+		$slugs = is_array($rawSlugs) ? $rawSlugs : explode(',', (string)$rawSlugs);
+		try {
+			echo json_encode(['success' => true, 'links' => $service->getArticleLinksBySlugs($slugs)]);
+		} catch (Exception $e) {
+			http_response_code(500);
+			echo json_encode(['error' => 'Gagal resolusi link: ' . $e->getMessage()]);
 		}
 		break;
 
