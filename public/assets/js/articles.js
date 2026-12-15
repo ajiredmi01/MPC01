@@ -284,6 +284,7 @@ $(document).ready(function () {
 								}
 								<button class="btn btn-info btn-sm me-1 detail-btn" data-id="${art.id}">Detail</button>
 								<button class="btn btn-warning btn-sm me-1 edit-btn" data-id="${art.id}">Edit</button>
+								<button class="btn btn-outline-primary btn-sm me-1 comment-open-btn" data-id="${art.id}" title="Kelola komentar artikel ini">Komentar</button>
 								<button class="btn btn-danger btn-sm delete-btn" data-id="${art.id}">Hapus</button>
 							</div>
 						</li>`);
@@ -557,6 +558,7 @@ $(document).ready(function () {
 								<button class="btn btn-outline-success btn-sm me-1 publish-btn" data-id="${art.id}">Publish</button>
 								<button class="btn btn-info btn-sm me-1 detail-btn" data-id="${art.id}">Detail</button>
 								<button class="btn btn-warning btn-sm me-1 edit-btn" data-id="${art.id}">Edit</button>
+								<button class="btn btn-outline-primary btn-sm me-1 comment-open-btn" data-id="${art.id}" title="Kelola komentar artikel ini">Komentar</button>
 								<button class="btn btn-danger btn-sm delete-btn" data-id="${art.id}">Hapus</button>
 							</div>
 						</li>
@@ -1355,6 +1357,17 @@ $(document).ready(function () {
 
 	// === KLIK BADGE KOMENTAR → BUKA MODAL KOMENTAR ===
 	$(document).on('click', '.comment-count-badge', function (e) {
+		e.preventDefault();
+		e.stopPropagation();
+		const articleId = $(this).data('id');
+		if (articleId) {
+			openCommentsModal(articleId);
+		}
+	});
+
+	// === TOMBOL [KOMENTAR] DI KARTU ARTIKEL → BUKA MODAL KOMENTAR ===
+	// Aksi sama persis dengan kartu "Artikel dengan Komentar Belum Approval"
+	$(document).on('click', '.comment-open-btn', function (e) {
 		e.preventDefault();
 		e.stopPropagation();
 		const articleId = $(this).data('id');
