@@ -15,6 +15,11 @@ require_once APP_PATH . '/app/lib/Parsedown.php'; // v1.7.4
 $parsedown = new Parsedown();
 $parsedown->setSafeMode(true);
 
+// SUDAH DIPARSE WIKI LINK DI CONTROLLER → LANGSUNG MARKDOWN
+// Ambil konten artikel DULU (fix: $htmlContent sebelumnya dipakai sebelum didefinisikan
+// -> Warning "Undefined variable" + Deprecated preg_replace(null) di PHP 8).
+$htmlContent = remove_hidden_content($article['content']);
+
 // Link menuju file gambar [alt](src) → gambar ![alt](src), konsisten dengan
 // renderDetailMarkdown (detail-link.js) di preview editor & modal detail admin.
 $htmlContent = preg_replace(
@@ -23,9 +28,6 @@ $htmlContent = preg_replace(
     $htmlContent
 );
 
-// SUDAH DIPARSE WIKI LINK DI CONTROLLER → LANGSUNG MARKDOWN
-
-$htmlContent = remove_hidden_content($article['content']);
 $htmlContent = $parsedown->text($htmlContent);
 
 // ==== BLOK ```erm: diagram relasi entitas (sama seperti preview editor JS) ====
