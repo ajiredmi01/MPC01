@@ -118,6 +118,38 @@ CREATE TABLE IF NOT EXISTS article_visit_log (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================
+-- TABLE: article_action_log (LOG AKSI ARTIKEL — copy markdown / unduh PDF / unduh markdown)
+-- 1 insert per aksi; agregasi per artikel dihitung saat panel statistik dibuka
+-- ============================================
+CREATE TABLE IF NOT EXISTS article_action_log (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    article_id INT UNSIGNED NOT NULL,
+    action VARCHAR(20) NOT NULL,
+    action_date DATE NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE,
+    INDEX idx_action_log_article (article_id, action),
+    INDEX idx_action_log_date (action_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================
+-- TABLE: article_votes (VOTING PEMBACA — 'benar' / 'meragukan' / 'salah_total',
+-- 1 vote per user per artikel, WAJIB sesi login; user_id TANPA FK karena users
+-- ada di database terpisah /users.db)
+-- ============================================
+CREATE TABLE IF NOT EXISTS article_votes (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    article_id INT UNSIGNED NOT NULL,
+    user_id INT UNSIGNED NOT NULL,
+    vote VARCHAR(20) NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE,
+    UNIQUE KEY uk_article_user (article_id, user_id),
+    INDEX idx_votes_article (article_id),
+    INDEX idx_votes_vote (vote)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================
 -- TABLE: users
 -- ============================================
 CREATE TABLE IF NOT EXISTS users (

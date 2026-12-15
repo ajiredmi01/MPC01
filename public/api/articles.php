@@ -59,7 +59,7 @@ $ngen   = $input['ngen'];
 
 // -------------------------------------------------------
 
-$allowedActions = ['getAll', 'searchByTitle', 'detail', 'getByIds', 'edit', 'generate', 'delete', 'resetx', 'create', 'getOwner', 'setOwner', 'removeOwner', 'getHashtagSuggestions', 'getEmptyTitles','publish', 'unpublish', 'deleteEmptyTitle', 'findWikiContext', 'replaceWikiContext', 'getRelatedArticles', 'uploadImage', 'replika', 'getComments', 'addComment', 'getCommentCount', 'getCommentsWithReplies', 'approveComment', 'deleteComment', 'getArticlesWithPendingComments', 'getVisitTrend', 'getTopCommentThreads'];
+$allowedActions = ['getAll', 'searchByTitle', 'detail', 'getByIds', 'edit', 'generate', 'delete', 'resetx', 'create', 'getOwner', 'setOwner', 'removeOwner', 'getHashtagSuggestions', 'getEmptyTitles','publish', 'unpublish', 'deleteEmptyTitle', 'findWikiContext', 'replaceWikiContext', 'getRelatedArticles', 'uploadImage', 'replika', 'getComments', 'addComment', 'getCommentCount', 'getCommentsWithReplies', 'approveComment', 'deleteComment', 'getArticlesWithPendingComments', 'getVisitTrend', 'getTopCommentThreads', 'getGrowthStats', 'logArticleAction', 'getArticleVotes', 'voteArticle'];
 if (!in_array($action, $allowedActions)) {
 	http_response_code(400);
 	echo json_encode(['error' => 'Invalid action']);
@@ -77,7 +77,7 @@ if (empty($token)) {
 }
 
 // Validasi token: bisa menggunakan token admin atau PUBLIC_API_TOKEN untuk komentar
-$publicActions = ['getComments', 'addComment'];
+$publicActions = ['getComments', 'addComment', 'logArticleAction', 'getArticleVotes', 'voteArticle'];
 $isPublicAction = in_array($action, $publicActions);
 $publicToken = defined('PUBLIC_API_TOKEN') ? PUBLIC_API_TOKEN : 'pub_' . md5('mpc1_public_comments_' . date('Y-m-d'));
 
@@ -1053,6 +1053,117 @@ switch ($action) {
 		} catch (Exception $e) {
 			http_response_code(500);
 			echo json_encode(['error' => 'Gagal memuat top thread: ' . $e->getMessage()]);
+		}
+		break;
+
+	case 'logArticleAction':
+		// http://localhost:8897/api/articles.php?action=logArticleAction&article_id=1&action_log=copy_md&token=...
+		// Log aksi pembaca: copy markdown / unduh PDF / unduh markdown
+		try {
+			$articleId = (int)($_GET['article_id'] ?? 0);
+			$act = $_GET['action_log'] ?? '';
+			if ($articleId <= 0 || $act === '') {
+				echo json_encode(['success' => false, 'error' => 'Parameter tidak lengkap']);
+				break;
+			}
+			$ok = $service->logArticleAction($articleId, $act);
+			echo json_encode(['success' => (bool)$ok]);
+		} catch (Exception $e) {
+			http_response_code(500);
+			echo json_encode(['error' => 'Gagal log aksi: ' . $e->getMessage()]);
+		}
+		break;
+
+	case 'getArticleVotes':
+		// http://localhost:8897/api/articles.php?action=getArticleVotes&article_id=1&token=...
+		try {
+			$articleId = (int)($_GET['article_id'] ?? 0);
+			$userId = !empty($_SESSION['_user']['logged_in']) ? (int)($_SESSION['_user']['user_id'] ?? 0) : null;
+			echo json_encode(['success' => true, 'data' => $service->getArticleVotes($articleId, $userId)]);
+		} catch (Exception $e) {
+			http_response_code(500);
+			echo json_encode(['error' => 'Gagal memuat vote: ' . $e->getMessage()]);
+		}
+		break;
+
+	case 'voteArticle':
+		// http://localhost:8897/api/articles.php?action=voteArticle&article_id=1&vote=benar&token=...
+		// VOTING WAJIB SESI LOGIN (divalidasi di sini, bukan hanya di UI)
+		if (empty($_SESSION['_user']['logged_in']) || empty($_SESSION['_user']['user_id'])) {
+			http_response_code(401);
+			echo json_encode(['error' => 'Vote hanya untuk pengguna yang login', 'need_login' => true]);
+			break;
+		}
+		try {
+			$articleId = (int)($_GET['article_id'] ?? 0);
+			$vote = $_GET['vote'] ?? '';
+			$userId = (int)$_SESSION['_user']['user_id'];
+			if ($articleId <= 0) {
+				echo json_encode(['success' => false, 'error' => 'article_id tidak valid']);
+				break;
+			}
+			$ok = $service->voteArticle($articleId, $userId, $vote);
+			if (!$ok) {
+				echo json_encode(['success' => false, 'error' => 'Vote tidak valid (benar/meragukan/salah_total)']);
+				break;
+			}
+			echo json_encode(['success' => true, 'data' => $service->getArticleVotes($articleId, $userId)]);
+		} catch (Exception $e) {
+			http_response_code(500);
+			echo json_encode(['error' => 'Gagal menyimpan vote: ' . $e->getMessage()]);
+		}
+		break;
+
+	case 'getGrowthStats':
+		// http://localhost:8897/api/articles.php?action=getGrowthStats&token=...
+		// SEMUA panel statistik perkembangan dalam 1 panggilan (hemat beban request DB)
+		try {
+			// Agregasi penulis: owners.db (relasi) + users.db (nama) + artikel (views/komentar/vote)
+			$owners = (new OwnerService())->getAllOwners();
+			$base = [];
+			foreach ($service->getArticleBaseStats() as $b) { $base[(int)$b['id']] = $b; }
+			// Nama penulis dari users.db (hanya id yang dibutuhkan)
+			$userIds = array_values(array_unique(array_map(function ($o) { return (int)$o['iduser']; }, $owners)));
+			$names = [];
+			if ($userIds) {
+				$usersPdo = new PDO('sqlite:' . APP_PATH . '/storage/database/users.db');
+				$in = implode(',', array_fill(0, count($userIds), '?'));
+				$st = $usersPdo->prepare("SELECT id, name FROM users WHERE id IN ($in)");
+				$st->execute($userIds);
+				foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $u) { $names[(int)$u['id']] = $u['name']; }
+			}
+			$authors = [];
+			foreach ($owners as $o) {
+				$uid = (int)$o['iduser'];
+				$aid = (int)$o['idarticle'];
+				if (!isset($authors[$uid])) {
+					$authors[$uid] = ['iduser' => $uid, 'name' => $names[$uid] ?? ('User #' . $uid),
+						'articles' => 0, 'comments' => 0, 'views' => 0,
+						'benar' => 0, 'meragukan' => 0, 'salah_total' => 0];
+				}
+				$authors[$uid]['articles']++;
+				if (isset($base[$aid])) {
+					$authors[$uid]['comments'] += (int)$base[$aid]['comment_count'];
+					$authors[$uid]['views'] += (int)$base[$aid]['views'];
+					$authors[$uid]['benar'] += (int)$base[$aid]['vote_benar'];
+					$authors[$uid]['meragukan'] += (int)$base[$aid]['vote_meragukan'];
+					$authors[$uid]['salah_total'] += (int)$base[$aid]['vote_salah_total'];
+				}
+			}
+			usort($authors, function ($x, $y) { return $y['articles'] <=> $x['articles']; });
+
+			echo json_encode([
+				'success' => true,
+				'fastest_commented' => $service->getFastestCommented(10),
+				'needs_promotion' => $service->getNeedsPromotion(10),
+				'top_actions' => $service->getTopActionArticles(10),
+				'vote_ranking' => $service->getVoteSummary(200),
+				'authors' => $authors,
+				'active_commenters' => $service->getActiveCommenters(10)
+			]);
+		} catch (Exception $e) {
+			http_response_code(500);
+			echo json_encode(['error' => 'Gagal memuat statistik: ' . $e->getMessage()]);
 		}
 		break;
 

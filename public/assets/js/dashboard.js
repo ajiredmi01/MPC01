@@ -561,6 +561,127 @@ $(document).ready(function () {
 		loadVisitTrend(parseInt($(this).data('days'), 10) || 30);
 	});
 
+	// === STATISTIK PERKEMBANGAN: 4 list + penulis + komentator (1 panggilan API) ===
+	let growthData = null;
+
+	function fmtDur(sec) {
+		sec = parseInt(sec, 10) || 0;
+		if (sec < 60) return sec + ' detik';
+		if (sec < 3600) return Math.round(sec / 60) + ' menit';
+		if (sec < 86400) return Math.round(sec / 3600) + ' jam';
+		return Math.round(sec / 86400) + ' hari';
+	}
+	function fmtNum(n) { return Number(n || 0).toLocaleString('id-ID'); }
+	function fmtDate(d) { return d ? String(d).slice(0, 10) : '-'; }
+
+	function renderGrowthTab(tab) {
+		const $box = $('#growthList').empty();
+		if (!growthData) return;
+		let rows = [], html = '';
+		if (tab === 'fastest') {
+			rows = growthData.fastest_commented || [];
+			html = rows.length ? rows.map(function (r, i) {
+				return '<div class="d-flex justify-content-between align-items-center py-1 border-bottom growth-item">' +
+					'<div class="me-2 overflow-hidden"><span class="stat-rank stat-rank-sm rounded me-1 ' + (i === 0 ? 'r1' : i === 1 ? 'r2' : i === 2 ? 'r3' : 'rx') + '">' + (i + 1) + '</span>' +
+					'<span class="small fw-semibold">' + statEsc(r.title) + '</span>' +
+					'<div class="text-muted" style="font-size:.75rem">terbit ' + fmtDate(r.article_date) + ' \u2192 komentar pertama ' + fmtDate(r.first_comment) + '</div></div>' +
+					'<span class="badge bg-primary flex-shrink-0">\u26a1 ' + fmtDur(r.seconds) + '</span></div>';
+			}).join('') : '<p class="text-muted">Belum ada artikel dengan komentar.</p>';
+		} else if (tab === 'promotion') {
+			rows = growthData.needs_promotion || [];
+			html = rows.length ? rows.map(function (r, i) {
+				return '<div class="d-flex justify-content-between align-items-center py-1 border-bottom growth-item">' +
+					'<div class="me-2 overflow-hidden"><span class="stat-rank stat-rank-sm rounded me-1 ' + (i === 0 ? 'r1' : i === 1 ? 'r2' : i === 2 ? 'r3' : 'rx') + '">' + (i + 1) + '</span>' +
+					'<span class="small fw-semibold">' + statEsc(r.title) + '</span>' +
+					'<div class="text-muted" style="font-size:.75rem">terbit ' + fmtDate(r.date_add) + ' \u00b7 ' + fmtNum(r.comment_count) + ' komentar</div></div>' +
+					'<span class="badge bg-warning text-dark flex-shrink-0">\ud83d\udc41 ' + fmtNum(r.views) + ' views</span></div>';
+			}).join('') : '<p class="text-muted">Tidak ada artikel yang perlu promosi.</p>';
+		} else if (tab === 'actions') {
+			rows = growthData.top_actions || [];
+			html = rows.length ? rows.map(function (r, i) {
+				return '<div class="d-flex justify-content-between align-items-center py-1 border-bottom growth-item">' +
+					'<div class="me-2 overflow-hidden"><span class="stat-rank stat-rank-sm rounded me-1 ' + (i === 0 ? 'r1' : i === 1 ? 'r2' : i === 2 ? 'r3' : 'rx') + '">' + (i + 1) + '</span>' +
+					'<span class="small fw-semibold">' + statEsc(r.title) + '</span>' +
+					'<div class="text-muted" style="font-size:.75rem">\ud83d\udccb ' + fmtNum(r.copy_md) + ' copy \u00b7 \ud83d\udcc4 ' + fmtNum(r.download_md) + ' .md \u00b7 \ud83d\udc96 ' + fmtNum(r.download_pdf) + ' PDF</div></div>' +
+					'<span class="badge bg-info text-dark flex-shrink-0">' + fmtNum(r.total) + ' aksi</span></div>';
+			}).join('') : '<p class="text-muted">Belum ada aksi copy/unduh tercatat.</p>';
+		} else if (tab === 'votes') {
+			rows = (growthData.vote_ranking || []).slice(0, 10);
+			html = rows.length ? rows.map(function (r, i) {
+				return '<div class="d-flex justify-content-between align-items-center py-1 border-bottom growth-item">' +
+					'<div class="me-2 overflow-hidden"><span class="stat-rank stat-rank-sm rounded me-1 ' + (i === 0 ? 'r1' : i === 1 ? 'r2' : i === 2 ? 'r3' : 'rx') + '">' + (i + 1) + '</span>' +
+					'<span class="small fw-semibold">' + statEsc(r.title) + '</span>' +
+					'<div class="text-muted" style="font-size:.75rem">\u2705 ' + fmtNum(r.benar) + ' \u00b7 \ud83e\udd14 ' + fmtNum(r.meragukan) + ' \u00b7 \u274c ' + fmtNum(r.salah_total) + '</div></div>' +
+					'<span class="badge bg-secondary flex-shrink-0">' + fmtNum(r.total) + ' vote</span></div>';
+			}).join('') : '<p class="text-muted">Belum ada penilaian pembaca. Vote tersedia di halaman publik (wajib login).</p>';
+		}
+		$box.html('<div>' + html + '</div>');
+	}
+
+	function renderAuthorStats() {
+		const $box = $('#authorStats').empty();
+		const authors = (growthData && growthData.authors) || [];
+		if (!authors.length) {
+			$box.html('<p class="text-muted m-3">Belum ada penulis (owner artikel).</p>');
+			return;
+		}
+		let html = '<table class="table table-sm mb-0" style="font-size:.8rem"><thead><tr>' +
+			'<th>Penulis</th><th class="text-end">Artikel</th><th class="text-end">Komentar</th><th class="text-end">Tayang</th><th class="text-end">Rating (\u2705/\ud83e\udd14/\u274c)</th>' +
+			'</tr></thead><tbody>';
+		authors.slice(0, 15).forEach(function (a) {
+			html += '<tr><td class="text-truncate" style="max-width:140px" title="' + statEsc(a.name) + '">' + statEsc(a.name) + '</td>' +
+				'<td class="text-end fw-semibold">' + fmtNum(a.articles) + '</td>' +
+				'<td class="text-end">' + fmtNum(a.comments) + '</td>' +
+				'<td class="text-end">' + fmtNum(a.views) + '</td>' +
+				'<td class="text-end text-nowrap"><span class="text-success">' + fmtNum(a.benar) + '</span>/<span class="text-warning-emphasis">' + fmtNum(a.meragukan) + '</span>/<span class="text-danger">' + fmtNum(a.salah_total) + '</span></td></tr>';
+		});
+		$box.html(html + '</tbody></table>');
+	}
+
+	function renderActiveCommenters() {
+		const $box = $('#activeCommenters').empty();
+		const list = (growthData && growthData.active_commenters) || [];
+		if (!list.length) {
+			$box.html('<p class="text-muted">Belum ada komentar yang disetujui.</p>');
+			return;
+		}
+		const maxA = Math.max.apply(null, list.map(function (c) { return c.article_count; })) || 1;
+		const html = list.map(function (c, i) {
+			return '<div class="d-flex align-items-center gap-2 py-1 border-bottom growth-item">' +
+				'<span class="stat-rank stat-rank-sm rounded ' + (i === 0 ? 'r1' : i === 1 ? 'r2' : i === 2 ? 'r3' : 'rx') + '">' + (i + 1) + '</span>' +
+				'<div class="flex-grow-1 overflow-hidden"><span class="small fw-semibold">' + statEsc(c.name) + '</span>' +
+				'<div class="progress mt-1" style="height:4px"><div class="progress-bar bg-info" style="width:' + Math.round((c.article_count / maxA) * 100) + '%"></div></div></div>' +
+				'<span class="badge bg-info text-dark flex-shrink-0" title="Jumlah artikel berbeda">\ud83d\udcc4 ' + fmtNum(c.article_count) + '</span>' +
+				'<span class="badge bg-light text-dark border flex-shrink-0" title="Total komentar">\ud83d\udcac ' + fmtNum(c.comment_count) + '</span></div>';
+		}).join('');
+		$box.html('<div class="row"><div class="col-md-6">' + html + '</div><div class="col-md-6"></div></div>');
+	}
+
+	function loadGrowthStats() {
+		const cacheBust = new Date().getTime();
+		$('#growthList, #authorStats, #activeCommenters').html('<p class="text-muted m-3">Memuat...</p>');
+		$.get(`${API_ARTICLES_URL}articles.php?token=${API_TOKEN}&action=getGrowthStats&_=${cacheBust}`, res => {
+			growthData = res || {};
+			renderGrowthTab('fastest');
+			renderAuthorStats();
+			renderActiveCommenters();
+		}).fail(() => {
+			$('#growthList').html('<p class="text-danger m-3">Gagal memuat statistik perkembangan.</p>');
+			$('#authorStats').html('<p class="text-danger m-3">Gagal memuat.</p>');
+			$('#activeCommenters').html('<p class="text-danger m-3">Gagal memuat.</p>');
+		});
+	}
+
+	// Tab perkembangan artikel
+	$(document).on('click', '#growthTabs button', function () {
+		$('#growthTabs button').removeClass('active');
+		$(this).addClass('active');
+		renderGrowthTab($(this).data('tab'));
+	});
+
+	// Muat hanya bila elemen statistik ada (halaman /articles)
+	if ($('#growthList').length) loadGrowthStats();
+
 	// Muat hanya bila elemen statistik ada (halaman /articles)
 	if ($('#visitTrendChart').length) loadVisitTrend(30);
 	if ($('#topThreadsList').length) loadTopThreads();
