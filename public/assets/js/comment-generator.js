@@ -1,11 +1,18 @@
 /*
- * Generator komentar halaman publik (article_view.php).
+ * Generator komentar halaman publik (article_view.php) — KHUSUS DEVELOPMENT.
  * Tombol "Acak semua input" (#btnGenComment) mengisi:
  *   - #commentName   : nama manusia dialek Indonesia, 2-4 kata, pria/wanita jelas (100 variasi)
  *   - #commentEmail  : email valid yang relevan dengan nama
  *   - #commentContent: komentar relevan dengan konten artikel (100 template + placeholder
  *                      {subjudul} / {istilah} / {topik} yang diekstrak dari .article-content)
- * Hanya aktif bila form komentar tersedia (allow_comments == 1).
+ *
+ * GERBANG AKSES (dua lapis):
+ *   1. Server-side: script ini HANYA di-include & tombol HANYA dirender oleh
+ *      article_view.php bila ada SESI LOGIN dari akun yang dipilih admin web
+ *      (allowlist di config/comment_generator_allowlist.php, termasuk admin).
+ *   2. Client-side: init() hanya aktif bila form komentar membawa
+ *      data-cgen="1" (ditandai server) — script yang dimuat manual tanpa
+ *      tanda server TIDAK melakukan apa pun.
  */
 (function () {
     'use strict';
@@ -226,7 +233,9 @@
     function init() {
         if (inited) return;
         var btn = document.getElementById('btnGenComment');
-        if (!btn || !document.getElementById('commentForm')) return;
+        var form = document.getElementById('commentForm');
+        // Gerbang DEV ONLY: butuh tombol + form + tanda server data-cgen="1"
+        if (!btn || !form || form.dataset.cgen !== '1') return;
         inited = true;
         btn.addEventListener('click', function () {
             randomizeComment();
