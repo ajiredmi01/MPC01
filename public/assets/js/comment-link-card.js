@@ -24,6 +24,8 @@
 
     // URL yang mengarah ke halaman artikel: .../artikel/<slug>
     var URL_RE = /(https?:\/\/[^\s<"]+)\/artikel\/([a-z0-9\-]+)/gi;
+    // Link apa pun (internal / eksternal) di teks yang di-paste
+    var ANY_URL_RE = /(https?:\/\/[^\s<"]+|www\.[^\s<"]+)/i;
     // Token lama: [[artikel:URL]] / [[artikel-card:URL]]
     var TOKEN_RE = /\[\[(artikel|artikel-card):((?:https?:\/\/|\/)[^\]\s]+?)\]\]/gi;
     var SLUG_RE = /\/artikel\/([a-z0-9\-]+)/i;
@@ -150,13 +152,24 @@
         menu.className = 'comment-link-menu';
         menu.style.display = 'none';
         menu.innerHTML =
-            '<div class="comment-link-menu-title">URL artikel terdeteksi &mdash; pilih tampilan:</div>' +
+            '<div class="comment-link-menu-title">Link terdeteksi &mdash; pilih tampilan:</div>' +
             '<button type="button" class="comment-link-opt" data-opt="artikel">' +
-            '<span class="opt-badge">1</span> Teks ber-link <small>MPC1 - Judul Artikel</small></button>' +
-            '<button type="button" class="comment-link-opt" data-opt="artikel-card">' +
+            '<span class="opt-badge">1</span> Teks ber-link <small class="opt1-sub">MPC1 - Judul Artikel</small></button>' +
+            '<button type="button" class="comment-link-opt comment-opt-card" data-opt="artikel-card">' +
             '<span class="opt-badge">2</span> Gambar + Teks <small>thumbnail + MPC1 - Judul</small></button>' +
             '<button type="button" class="comment-link-opt comment-link-opt-plain" data-opt="plain">Biarkan URL apa adanya</button>';
         return menu;
+    }
+
+    // Sesuaikan opsi popup dengan jenis URL yang di-paste:
+    //  - URL artikel (/artikel/<slug>) : Opsi 1 teks ber-link judul + Opsi 2 gambar+teks
+    //  - link lain (internal/eksternal): Opsi 1 teks ber-link (URL sbg teks), tanpa Opsi 2
+    function configureMenu(menu, url) {
+        var isArticle = !!slugOf(url);
+        var cardBtn = menu.querySelector('.comment-opt-card');
+        var sub = menu.querySelector('.opt1-sub');
+        if (cardBtn) cardBtn.style.display = isArticle ? '' : 'none';
+        if (sub) sub.textContent = isArticle ? 'MPC1 - Judul Artikel' : 'URL sebagai teks link';
     }
 
     function execCmd(cmd, val) {
@@ -335,7 +348,17 @@
             pendingUrl = null;
             if (!url || opt === 'plain') { syncTextarea(); return; }
             var slug = slugOf(url);
-            if (!slug) return;
+            // Link non-artikel (halaman internal lain / eksternal):
+            // Opsi 1 = jadikan teks ber-link biasa (URL sebagai teks anchor)
+            if (!slug) {
+                if (opt === 'artikel-card') { syncTextarea(); return; }
+                var href = /^https?:\/\//i.test(url) ? url : 'https://' + url;
+                var html = '<a href="' + escapeAttr(href) + '" target="_blank" rel="noopener">' +
+                    escapeAttr(url) + '</a>';
+                replaceTextWithHtml(editor, url, html);
+                syncTextarea();
+                return;
+            }
             resolveLinks([slug]).then(function (links) {
                 var info = links[slug];
                 if (!info || !info.title) { syncTextarea(); return; } // slug tak dikenal: biarkan URL polos
@@ -367,11 +390,12 @@
             insertPlainAtCaret(text);
             syncTextarea();
 
-            // Deteksi URL artikel di teks yang baru di-paste -> popup ala Quora
-            var m = URL_RE.exec(text);
+            // Deteksi link apa pun (artikel / internal lain / eksternal) -> popup ala Quora
+            var m = URL_RE.exec(text) || ANY_URL_RE.exec(text);
             URL_RE.lastIndex = 0;
             if (m) {
                 pendingUrl = m[0];
+                configureMenu(menu, pendingUrl);
                 showMenu();
             } else {
                 hideMenu();
