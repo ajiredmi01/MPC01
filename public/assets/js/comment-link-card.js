@@ -1,26 +1,30 @@
 /*
- * Link card artikel di komentar (URL /artikel/<slug>).
+ * Link card artikel di komentar (URL /artikel/<slug>) + RICH EDITOR komentar.
  *
- * RENDER (publik + admin modal):
+ * RENDER (publik + admin modal) — upgrade(scope, cfg):
  *   OPSI 1 (tanpa thumbnail): teks ber-link  -> NAMAWEB - JUDUL ARTIKEL
  *   OPSI 2 (dengan thumbnail): gambar + teks -> {IMAGE THUMB} NAMAWEB - JUDUL ARTIKEL
  * Sumber pilihan:
- *   - Token editor : [[artikel:URL]]          -> selalu Opsi 1
- *                    [[artikel-card:URL]]     -> selalu Opsi 2
- *   - URL polos    -> otomatis (thumb ? Opsi 2 : Opsi 1)  [backward compat PR #99]
+ *   - HTML dari editor kaya (card/link sudah jadi elemen) -> dibiarkan apa adanya
+ *   - URL polos -> otomatis (thumb ? Opsi 2 : Opsi 1)  [backward compat]
+ *   - Token lama [[artikel:URL]] / [[artikel-card:URL]] tetap didukung
  * Slug tidak dikenal (bukan artikel situs ini) tampil sebagai URL biasa.
  *
- * EDITOR (popup ala Quora, hanya sisi publik):
- *   CommentLinkEditor.init(textarea, cfg) — saat paste URL /artikel/<slug> muncul
- *   menu floating berisi 2 opsi render + "Biarkan URL apa adanya". Pilihan langsung
- *   diterapkan di textarea sebagai token, dengan preview live di bawahnya.
+ * RICH EDITOR (ala test3.html, hanya sisi publik):
+ *   CommentLinkEditor.init({editor, textarea, form, apiBase, token, siteName})
+ *   - contenteditable dengan toolbar B / I / U / Link
+ *   - highlight blok aktif (gaya test3.html)
+ *   - paste URL /artikel/<slug> -> popup floating ala Quora; pilihan LANGSUNG
+ *     diterapkan di editor sebagai link/card sungguhan
+ *   - sinkron editor.innerHTML -> textarea tersembunyi (#commentContent) agar
+ *     FormData submit tetap berjalan; konten disanitasi whitelist di server.
  */
 (function () {
     'use strict';
 
     // URL yang mengarah ke halaman artikel: .../artikel/<slug>
     var URL_RE = /(https?:\/\/[^\s<"]+)\/artikel\/([a-z0-9\-]+)/gi;
-    // Token editor: [[artikel:URL]] / [[artikel-card:URL]]
+    // Token lama: [[artikel:URL]] / [[artikel-card:URL]]
     var TOKEN_RE = /\[\[(artikel|artikel-card):((?:https?:\/\/|\/)[^\]\s]+?)\]\]/gi;
     var SLUG_RE = /\/artikel\/([a-z0-9\-]+)/i;
     var PLACE_PREFIX = '@@LINKCARD';
@@ -69,7 +73,7 @@
 
     /*
      * applyLinkCards(html, links, siteName)
-     * html  : HTML hasil escape (innerHTML .card-text ATAU preview editor)
+     * html  : HTML hasil escape (innerHTML .card-text)
      * links : map slug -> {title, thumb}
      * Urutan: token di-stash dulu ke placeholder agar URL di dalamnya tidak
      * tertelan URL_RE, lalu URL polos di-upgrade otomatis, lalu token dipulihkan.
@@ -138,7 +142,7 @@
     }
 
     /* ============================================================
-     * EDITOR KOMENTAR (ala Quora): popup floating + preview live
+     * RICH EDITOR KOMENTAR (contenteditable + toolbar + popup Quora)
      * ============================================================ */
 
     function buildMenu() {
@@ -155,84 +159,166 @@
         return menu;
     }
 
-    function initCommentEditor(textarea, cfg) {
-        if (!textarea || textarea.getAttribute('data-artlink-init')) return;
-        textarea.setAttribute('data-artlink-init', '1');
-        cfg = cfg || {};
-        var apiBase = cfg.apiBase || '/api/articles.php?action=';
-        var token = cfg.token || '';
-        var siteName = cfg.siteName || 'MPC1';
+    function execCmd(cmd, val) {
+        try { document.execCommand(cmd, false, val || null); } catch (e) { /* jsdom / tidak didukung */ }
+    }
 
+    // Ganti kemunculan pertama `text` di dalam editor dengan elemen HTML
+    function replaceTextWithHtml(root, text, html) {
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+        var nodes = [], n;
+        while ((n = walker.nextNode())) nodes.push(n);
+        for (var i = 0; i < nodes.length; i++) {
+            var node = nodes[i];
+            var idx = node.nodeValue.indexOf(text);
+            if (idx === -1) continue;
+            var range = document.createRange();
+            range.setStart(node, idx);
+            range.setEnd(node, idx + text.length);
+            range.deleteContents();
+            var frag = range.createContextualFragment(html);
+            range.insertNode(frag);
+            return true;
+        }
+        return false;
+    }
+
+    // Highlight blok aktif (gaya test3.html)
+    function getActiveBlock(editor) {
+        var sel = window.getSelection ? window.getSelection() : null;
+        if (!sel || !sel.rangeCount) return null;
+        var node = sel.anchorNode;
+        if (!node) return null;
+        if (node.nodeType === Node.TEXT_NODE) node = node.parentElement;
+        while (node && node.parentElement !== editor) node = node.parentElement;
+        return (node && node.parentElement === editor) ? node : null;
+    }
+
+    function syncActiveBlock(editor) {
+        editor.querySelectorAll(':scope > *.comment-active-block').forEach(function (el) {
+            el.classList.remove('comment-active-block');
+        });
+        var target = getActiveBlock(editor);
+        if (target && target !== editor) target.classList.add('comment-active-block');
+    }
+
+    var activeEditor = null; // instance editor terakhir (untuk API getHtml/setHtml/...)
+
+    function initRichEditor(opts) {
+        opts = opts || {};
+        var editor = opts.editor;
+        var textarea = opts.textarea;
+        var form = opts.form || (editor && editor.closest ? editor.closest('form') : null);
+        if (!editor || editor.getAttribute('data-rich-init')) return;
+        editor.setAttribute('data-rich-init', '1');
+
+        var apiBase = opts.apiBase || '/api/articles.php?action=';
+        var token = opts.token || '';
+        var siteName = opts.siteName || 'MPC1';
+        var lastInstance = { editor: editor, textarea: textarea };
+
+        // ---- Toolbar B / I / U / Link ----
+        var toolbar = document.createElement('div');
+        toolbar.className = 'comment-rich-toolbar';
+        toolbar.innerHTML =
+            '<button type="button" class="comment-rich-btn" data-cmd="bold" title="Tebal (Ctrl+B)"><b>B</b></button>' +
+            '<button type="button" class="comment-rich-btn" data-cmd="italic" title="Miring (Ctrl+I)"><i>I</i></button>' +
+            '<button type="button" class="comment-rich-btn" data-cmd="underline" title="Garis bawah (Ctrl+U)"><u>U</u></button>' +
+            '<button type="button" class="comment-rich-btn comment-rich-btn-link" data-cmd="link" title="Sisipkan link"><i class="bi bi-link-45deg"></i> Link</button>';
+        editor.parentNode.insertBefore(toolbar, editor);
+
+        function makeLink() {
+            var url = null;
+            try { url = window.prompt('URL link:', 'https://'); } catch (e) { url = null; }
+            if (!url) return;
+            url = String(url).trim();
+            if (!url || url === 'https://') return;
+            if (!/^(https?:\/\/|mailto:|\/)/i.test(url)) url = 'https://' + url;
+            editor.focus();
+            var sel = window.getSelection ? window.getSelection() : null;
+            if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
+                // Tidak ada seleksi: sisipkan teks link = URL
+                execCmd('insertHTML', '<a href="' + escapeAttr(url) + '" target="_blank" rel="noopener">' + escapeAttr(url) + '</a>&nbsp;');
+            } else {
+                execCmd('createLink', url);
+            }
+            syncTextarea();
+        }
+
+        toolbar.addEventListener('mousedown', function (e) {
+            // Cegah editor kehilangan fokus/caret saat klik tombol
+            if (e.target.closest && e.target.closest('button')) e.preventDefault();
+        });
+        toolbar.addEventListener('click', function (e) {
+            var btn = e.target.closest ? e.target.closest('.comment-rich-btn') : null;
+            if (!btn) return;
+            var cmd = btn.getAttribute('data-cmd');
+            if (cmd === 'link') makeLink();
+            else if (cmd) { editor.focus(); execCmd(cmd); syncTextarea(); }
+        });
+
+        // ---- Highlight blok aktif ----
+        var NAV_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter'];
+        editor.addEventListener('keyup', function (e) {
+            if (NAV_KEYS.indexOf(e.key) !== -1) syncActiveBlock(editor);
+        });
+        editor.addEventListener('click', function () { syncActiveBlock(editor); });
+        editor.addEventListener('focus', function () { syncActiveBlock(editor); });
+        editor.addEventListener('blur', function () {
+            editor.querySelectorAll(':scope > *.comment-active-block').forEach(function (el) {
+                el.classList.remove('comment-active-block');
+            });
+        });
+
+        // ---- Sinkronisasi ke textarea tersembunyi (FormData submit) ----
+        function syncTextarea() {
+            if (textarea) textarea.value = editor.innerHTML;
+        }
+
+        editor.addEventListener('input', syncTextarea);
+
+        // form.reset() (setelah komentar terkirim) -> kosongkan editor juga
+        if (form) {
+            form.addEventListener('reset', function () {
+                setTimeout(function () {
+                    editor.innerHTML = '';
+                    syncTextarea();
+                }, 0);
+            });
+        }
+
+        // ---- Paste: selalu teks polos (deterministik, siap dideteksi popup) ----
         var menu = buildMenu();
         document.body.appendChild(menu);
-        var currentUrl = null;
-        var currentLinks = {};
-        var previewTimer = null;
-
-        // Preview live di bawah textarea
-        var preview = document.createElement('div');
-        preview.className = 'comment-link-preview';
-        preview.style.display = 'none';
-        textarea.parentNode.insertBefore(preview, textarea.nextSibling);
+        var pendingUrl = null;
 
         function showMenu() {
-            var r = textarea.getBoundingClientRect();
+            var r = editor.getBoundingClientRect();
             menu.style.left = Math.round(r.left + window.scrollX) + 'px';
             menu.style.top = Math.round(r.bottom + window.scrollY + 4) + 'px';
             menu.style.display = 'block';
         }
         function hideMenu() { menu.style.display = 'none'; }
 
-        // Cari URL /artikel/<slug> polos (belum ber-token) terakhir di textarea
-        function findPlainUrl() {
-            var text = textarea.value;
-            var stashed = [];
-            text = text.replace(TOKEN_RE, function (full) {
-                stashed.push(full);
-                return PLACE_PREFIX + (stashed.length - 1) + '@@';
-            });
-            var m, last = null;
-            URL_RE.lastIndex = 0;
-            while ((m = URL_RE.exec(text)) !== null) last = m[0];
-            return last;
+        function insertPlainAtCaret(text) {
+            editor.focus();
+            var sel = window.getSelection ? window.getSelection() : null;
+            var hasCaret = !!(sel && sel.rangeCount > 0);
+            var done = false;
+            if (hasCaret) {
+                try { done = document.execCommand('insertText', false, text); } catch (e) { done = false; }
+            }
+            if (!done) {
+                // Fallback: sisipkan text node di posisi caret / di akhir editor
+                if (hasCaret) {
+                    var range = sel.getRangeAt(0);
+                    range.deleteContents();
+                    range.insertNode(document.createTextNode(text));
+                } else {
+                    editor.appendChild(document.createTextNode(text));
+                }
+            }
         }
-
-        function applyToken(kind) {
-            if (!currentUrl) { hideMenu(); return; }
-            var tokenStr = '[[' + kind + ':' + currentUrl + ']]';
-            textarea.value = textarea.value.split(currentUrl).join(tokenStr);
-            hideMenu();
-            refreshPreview();
-            textarea.focus();
-        }
-
-        menu.addEventListener('click', function (e) {
-            var btn = e.target.closest ? e.target.closest('.comment-link-opt') : null;
-            if (!btn) return;
-            var opt = btn.getAttribute('data-opt');
-            if (opt === 'artikel') applyToken('artikel');
-            else if (opt === 'artikel-card') applyToken('artikel-card');
-            else hideMenu(); // plain: URL tetap (auto-render seperti sebelumnya)
-        });
-
-        document.addEventListener('click', function (e) {
-            if (menu.style.display === 'none') return;
-            if (menu.contains(e.target) || e.target === textarea) return;
-            hideMenu();
-        });
-        textarea.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape') hideMenu();
-        });
-
-        // Paste -> cek URL artikel -> tampilkan popup (ala Quora)
-        textarea.addEventListener('paste', function () {
-            setTimeout(function () {
-                var url = findPlainUrl();
-                if (!url) { hideMenu(); return; }
-                currentUrl = url;
-                showMenu();
-            }, 60);
-        });
 
         function resolveLinks(slugs) {
             var url = apiBase + 'resolveArticleLinks&slugs=' + encodeURIComponent(slugs.join(',')) +
@@ -243,47 +329,79 @@
                 .catch(function () { return {}; });
         }
 
-        function refreshPreview() {
-            var text = textarea.value;
-            var slugs = collectSlugs(text);
-            var proceed = function () {
-                var esc = String(text).replace(/[<>&"]/g, function (c) {
-                    return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c];
-                }).replace(/\n/g, '<br>');
-                var html = applyLinkCards(esc, currentLinks, siteName);
-                if (!text.trim()) {
-                    preview.style.display = 'none';
-                    preview.innerHTML = '';
-                    return;
-                }
-                preview.innerHTML = html;
-                preview.style.display = 'block';
-            };
-            if (!slugs.length) {
-                currentLinks = {};
-                proceed();
-                return;
-            }
-            resolveLinks(slugs).then(function (links) {
-                currentLinks = links;
-                proceed();
+        function applyOption(opt) {
+            hideMenu();
+            var url = pendingUrl;
+            pendingUrl = null;
+            if (!url || opt === 'plain') { syncTextarea(); return; }
+            var slug = slugOf(url);
+            if (!slug) return;
+            resolveLinks([slug]).then(function (links) {
+                var info = links[slug];
+                if (!info || !info.title) { syncTextarea(); return; } // slug tak dikenal: biarkan URL polos
+                var html = buildCard(url, info, siteName, opt);
+                replaceTextWithHtml(editor, url, html);
+                syncTextarea();
             });
         }
 
-        // Input -> preview live (debounce 400ms)
-        textarea.addEventListener('input', function () {
+        menu.addEventListener('click', function (e) {
+            var btn = e.target.closest ? e.target.closest('.comment-link-opt') : null;
+            if (!btn) return;
+            applyOption(btn.getAttribute('data-opt'));
+        });
+        document.addEventListener('click', function (e) {
+            if (menu.style.display === 'none') return;
+            if (menu.contains(e.target) || editor.contains(e.target)) return;
             hideMenu();
-            if (previewTimer) clearTimeout(previewTimer);
-            previewTimer = setTimeout(refreshPreview, 400);
+        });
+        editor.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') hideMenu();
         });
 
-        // Preview awal
-        refreshPreview();
+        editor.addEventListener('paste', function (e) {
+            var clip = e.clipboardData || (window.clipboardData || null);
+            var text = clip && clip.getData ? clip.getData('text/plain') : null;
+            if (text == null) return; // biarkan default (mis. paste gambar)
+            e.preventDefault();
+            insertPlainAtCaret(text);
+            syncTextarea();
+
+            // Deteksi URL artikel di teks yang baru di-paste -> popup ala Quora
+            var m = URL_RE.exec(text);
+            URL_RE.lastIndex = 0;
+            if (m) {
+                pendingUrl = m[0];
+                showMenu();
+            } else {
+                hideMenu();
+            }
+        });
+
+        // ---- State awal ----
+        syncTextarea();
+        activeEditor = lastInstance;
+        return lastInstance;
     }
 
-    window.upgradeCommentArticleLinks = upgrade;
+    // ---- API publik (dipakai view, generator komentar & submit) ----
     window.CommentLinkEditor = {
-        init: initCommentEditor,
-        _applyLinkCards: applyLinkCards
+        init: initRichEditor,
+        _applyLinkCards: applyLinkCards,
+        getHtml: function () { return activeEditor ? activeEditor.editor.innerHTML : ''; },
+        setHtml: function (html) {
+            if (!activeEditor) return;
+            activeEditor.editor.innerHTML = String(html == null ? '' : html);
+            if (activeEditor.textarea) activeEditor.textarea.value = activeEditor.editor.innerHTML;
+        },
+        isEmpty: function () {
+            if (!activeEditor) return true;
+            var ed = activeEditor.editor;
+            return ed.textContent.replace(/\u00a0/g, ' ').trim() === '' && !ed.querySelector('img, a');
+        },
+        focus: function () { if (activeEditor) activeEditor.editor.focus(); }
     };
+    window.CommentRichEditor = window.CommentLinkEditor;
+
+    window.upgradeCommentArticleLinks = upgrade;
 })();

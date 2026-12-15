@@ -293,8 +293,11 @@ $htmlContent = str_replace('<a ', '<a class="text-primary fw-medium" ', $htmlCon
                                 <input type="email" class="form-control" id="commentEmail" name="email" required placeholder="email@example.com">
                             </div>
                             <div class="mb-3">
-                                <label for="commentContent" class="form-label">Komentar <span class="text-danger">*</span></label>
-                                <textarea class="form-control" id="commentContent" name="content" rows="4" required placeholder="Tulis komentar Anda..."></textarea>
+                                <label for="commentEditor" class="form-label">Komentar <span class="text-danger">*</span></label>
+                                <!-- Textarea tersembunyi: penyimpan data editor kaya untuk FormData (name=content) -->
+                                <textarea class="form-control d-none" id="commentContent" name="content" rows="4" placeholder="Tulis komentar Anda..."></textarea>
+                                <!-- Editor kaya ala test3.html: toolbar B/I/U/Link + blok aktif + popup URL artikel -->
+                                <div id="commentEditor" class="comment-rich-editor" contenteditable="true" data-placeholder="Tulis komentar Anda..."></div>
                             </div>
                             <button type="submit" class="btn btn-primary">
                                 <i class="bi bi-send"></i> <span id="submitBtnText">Kirim Komentar</span>
@@ -328,9 +331,12 @@ $htmlContent = str_replace('<a ', '<a class="text-primary fw-medium" ', $htmlCon
             // Attach form submit handler if comments are allowed
             if (allowComments === 1) {
                 document.getElementById('commentForm').addEventListener('submit', submitComment);
-                // Editor komentar: paste URL artikel -> popup pilihan render (ala Quora) + preview live
+                // Editor komentar kaya (ala test3.html): toolbar B/I/U/Link + paste URL artikel -> popup (ala Quora)
                 if (window.CommentLinkEditor) {
-                    window.CommentLinkEditor.init(document.getElementById('commentContent'), {
+                    window.CommentLinkEditor.init({
+                        editor: document.getElementById('commentEditor'),
+                        textarea: document.getElementById('commentContent'),
+                        form: document.getElementById('commentForm'),
                         apiBase: `${BASE_URL}articletoken/?action=`,
                         token: API_TOKEN,
                         siteName: 'MPC1'
@@ -421,7 +427,7 @@ $htmlContent = str_replace('<a ', '<a class="text-primary fw-medium" ', $htmlCon
                                 </div>
                                 ${replyBtn}
                             </div>
-                            <p class="card-text mt-2 mb-0">${escapeHtml(comment.content)}</p>
+                            <p class="card-text mt-2 mb-0">${comment.content}</p>
                         </div>
                     </div>
                 `;
@@ -462,12 +468,21 @@ $htmlContent = str_replace('<a ', '<a class="text-primary fw-medium" ', $htmlCon
             
             const formData = new FormData(document.getElementById('commentForm'));
             const parentId = formData.get('parent_id') || null;
+            const richContent = (formData.get('content') || '').replace(/<br\s*\/?>(\s|&nbsp;)*$/i, '').trim();
+            if (!richContent) {
+                const msgDiv0 = document.getElementById('commentMessage');
+                msgDiv0.className = 'alert alert-danger';
+                msgDiv0.innerHTML = '<i class="bi bi-exclamation-circle"></i> Komentar tidak boleh kosong';
+                msgDiv0.style.display = 'block';
+                setTimeout(() => { msgDiv0.style.display = 'none'; }, 5000);
+                return;
+            }
             const data = {
                 article_id: articleId,
                 parent_id: parentId ? parseInt(parentId) : null,
                 name: formData.get('name'),
                 email: formData.get('email'),
-                content: formData.get('content')
+                content: richContent
             };
 
             fetch(`${BASE_URL}articletoken/?action=addComment&token=${API_TOKEN}`, {

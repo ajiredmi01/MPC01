@@ -386,7 +386,16 @@
         var contentEl = document.getElementById('commentContent');
         if (nameEl) nameEl.value = name;
         if (emailEl) emailEl.value = makeEmail(name);
-        if (contentEl) contentEl.value = comment;
+        if (contentEl) {
+            // Editor komentar kaya: tulis lewat API setHtml agar tampil di editor;
+            // fallback textarea (mode lama / editor belum di-init).
+            var rich = window.CommentLinkEditor || window.CommentRichEditor;
+            if (rich && typeof rich.setHtml === 'function') {
+                rich.setHtml(comment);
+            } else {
+                contentEl.value = comment;
+            }
+        }
         return { name: name, email: emailEl ? emailEl.value : '', comment: comment };
     }
 

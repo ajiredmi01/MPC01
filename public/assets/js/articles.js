@@ -1754,7 +1754,7 @@ function renderCommentTree(comments, level = 0) {
 								</div>
 							</div>
 						</div>
-						<p class="card-text mb-0 small">${escapeHtml(c.content)}</p>
+						<p class="card-text mb-0 small">${c.content}</p>
 					</div>
 				</div>
 			</div>
