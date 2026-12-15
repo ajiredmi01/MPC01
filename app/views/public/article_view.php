@@ -27,6 +27,67 @@ $htmlContent = preg_replace(
 
 $htmlContent = remove_hidden_content($article['content']);
 $htmlContent = $parsedown->text($htmlContent);
+
+// ==== BLOK ```erm: diagram relasi entitas (sama seperti preview editor JS) ====
+if (!function_exists('erm_build_html')) {
+	function erm_esc_html($t) {
+		return htmlspecialchars((string)$t, ENT_QUOTES, 'UTF-8');
+	}
+	function erm_build_html($d) {
+		if (empty($d['main']) && empty($d['related'])) return '';
+		$h = '<div class="erm">';
+		if ($d['title'] !== '') $h .= '<div class="erm-title">' . erm_esc_html($d['title']) . '</div>';
+		if (!empty($d['main'])) {
+			$h .= '<div class="erm-main"><div class="erm-card erm-card-main"><div class="erm-name">' . erm_esc_html($d['main']) . '</div>';
+			if (!empty($d['fields'])) {
+				$h .= '<ul class="erm-fields">';
+				foreach ($d['fields'] as $f) $h .= '<li>' . erm_esc_html($f) . '</li>';
+				$h .= '</ul>';
+			}
+			$h .= '</div></div>';
+		}
+		if ($d['note'] !== '') {
+			$h .= '<div class="erm-connector"><span class="erm-stem"></span><span class="erm-note">' . erm_esc_html($d['note']) . '</span></div>';
+		}
+		if (!empty($d['related'])) {
+			$h .= '<div class="erm-bus"></div><div class="erm-grid">';
+			foreach ($d['related'] as $r) {
+				$h .= '<div class="erm-card erm-card-rel"><div class="erm-name">' . erm_esc_html($r['name']) . '</div>';
+				if ($r['desc'] !== '') $h .= '<div class="erm-desc">' . erm_esc_html($r['desc']) . '</div>';
+				$h .= '</div>';
+			}
+			$h .= '</div>';
+		}
+		$h .= '</div>';
+		return $h;
+	}
+	function erm_parse($src) {
+		$d = array('title' => '', 'note' => '', 'main' => null, 'fields' => array(), 'related' => array());
+		foreach (preg_split('/\r?\n/', (string)$src) as $raw) {
+			$line = trim($raw);
+			if ($line === '') continue;
+			if (preg_match('/^title\s*:\s*(.+)$/i', $line, $m)) { $d['title'] = trim($m[1]); continue; }
+			if (preg_match('/^note\s*:\s*(.+)$/i', $line, $m)) { $d['note'] = trim($m[1]); continue; }
+			if (preg_match('/^[-*]\s+(.+)$/', $line, $m)) { $d['fields'][] = trim(str_replace('**', '', $m[1])); continue; }
+			if ($d['main'] === null) { $d['main'] = trim(str_replace('**', '', ltrim($line, '# '))); continue; }
+			$parts = explode('|', $line, 2);
+			$d['related'][] = array(
+				'name' => trim(str_replace('**', '', $parts[0])),
+				'desc' => isset($parts[1]) ? trim(str_replace('**', '', $parts[1])) : ''
+			);
+		}
+		return $d;
+	}
+}
+$htmlContent = preg_replace_callback(
+	'/<pre><code class="(?:language-)?erm[^"]*">([\s\S]*?)<\/code><\/pre>/',
+	function ($m) {
+		$raw = html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+		$built = erm_build_html(erm_parse($raw));
+		return $built !== '' ? $built : $m[0];
+	},
+	$htmlContent
+);
 // $htmlContent = $article['content'];
 
 // TAMBAH KELAS LINK

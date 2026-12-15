@@ -24,6 +24,75 @@
 	    .trim();
 	}
 
+	// ==== ERM BLOCK (```erm): diagram relasi entitas -> kartu + garis penghubung ====
+	function ermEsc(t) {
+		return String(t == null ? '' : t)
+			.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+	}
+
+	function ermParse(src) {
+		const out = { title: '', note: '', main: null, fields: [], related: [] };
+		String(src || '').split(/\r?\n/).forEach(raw => {
+			const line = raw.trim();
+			if (!line) return;
+			let m;
+			if ((m = line.match(/^title\s*:\s*(.+)$/i))) { out.title = m[1].trim(); return; }
+			if ((m = line.match(/^note\s*:\s*(.+)$/i))) { out.note = m[1].trim(); return; }
+			if ((m = line.match(/^[-*]\s+(.+)$/))) { out.fields.push(m[1].replace(/\*\*/g, '').trim()); return; }
+			if (out.main === null) { out.main = line.replace(/\*\*/g, '').replace(/^#\s*/, '').trim(); return; }
+			const parts = line.split('|');
+			out.related.push({
+				name: parts[0].replace(/\*\*/g, '').trim(),
+				desc: (parts[1] || '').replace(/\*\*/g, '').trim()
+			});
+		});
+		return out;
+	}
+
+	function ermBuild(d) {
+		if (!d.main && !d.related.length) return '';
+		let h = '<div class="erm">';
+		if (d.title) h += '<div class="erm-title">' + ermEsc(d.title) + '</div>';
+		if (d.main) {
+			h += '<div class="erm-main"><div class="erm-card erm-card-main"><div class="erm-name">' + ermEsc(d.main) + '</div>';
+			if (d.fields.length) {
+				h += '<ul class="erm-fields">' + d.fields.map(f => '<li>' + ermEsc(f) + '</li>').join('') + '</ul>';
+			}
+			h += '</div></div>';
+		}
+		if (d.note) {
+			h += '<div class="erm-connector"><span class="erm-stem"></span><span class="erm-note">' + ermEsc(d.note) + '</span></div>';
+		}
+		if (d.related.length) {
+			h += '<div class="erm-bus"></div><div class="erm-grid">';
+			d.related.forEach(r => {
+				h += '<div class="erm-card erm-card-rel"><div class="erm-name">' + ermEsc(r.name) + '</div>';
+				if (r.desc) h += '<div class="erm-desc">' + ermEsc(r.desc) + '</div>';
+				h += '</div>';
+			});
+			h += '</div>';
+		}
+		h += '</div>';
+		return h;
+	}
+
+	function enhanceErmBlocks(html) {
+		// Blok fence ```erm yang dirender marked/Parsedown jadi <pre><code class="language-erm">
+		return String(html).replace(
+			/<pre><code class="(?:language-)?erm[^"]*">([\s\S]*?)<\/code><\/pre>/g,
+			function (m, code) {
+				const raw = code
+					.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+					.replace(/&#0?39;/g, "'").replace(/&amp;/g, '&');
+				try {
+					const built = ermBuild(ermParse(raw));
+					return built || m;
+				} catch (e) { return m; }
+			}
+		);
+	}
+	window.enhanceErmBlocks = enhanceErmBlocks;
+
 	function renderWithWikiLinks(md) {
 	    if (!md) return '-';
 	    let processed = md;
@@ -68,6 +137,9 @@
 			/<a\s+href="([^"]*grok\.(com|x\.ai)[^"]*)"/gi,
 			'<a href="$1" target="_blank" rel="noopener noreferrer"'
 		);
+
+		// === 5. Blok ```erm -> diagram relasi entitas ===
+		html = enhanceErmBlocks(html);
 
 		return html;
 	}

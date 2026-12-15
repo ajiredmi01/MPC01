@@ -239,6 +239,10 @@ $(document).ready(function () {
 					gfm: true
 				});
 			}
+			// Blok ```erm -> diagram relasi entitas (bila helper tersedia)
+			if (typeof window.enhanceErmBlocks === 'function') {
+				html = window.enhanceErmBlocks(html);
+			}
 
 			$preview.html(html);
 			previewVersion++;
