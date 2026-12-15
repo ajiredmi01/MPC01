@@ -328,6 +328,14 @@ $htmlContent = str_replace('<a ', '<a class="text-primary fw-medium" ', $htmlCon
             // Attach form submit handler if comments are allowed
             if (allowComments === 1) {
                 document.getElementById('commentForm').addEventListener('submit', submitComment);
+                // Editor komentar: paste URL artikel -> popup pilihan render (ala Quora) + preview live
+                if (window.CommentLinkEditor) {
+                    window.CommentLinkEditor.init(document.getElementById('commentContent'), {
+                        apiBase: `${BASE_URL}articletoken/?action=`,
+                        token: API_TOKEN,
+                        siteName: 'MPC1'
+                    });
+                }
             }
         });
 
