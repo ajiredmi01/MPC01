@@ -159,6 +159,116 @@
         'Ditunggu konten serupa berikutnya ya.'
     ];
 
+    // ====== TEMPLATE BALASAN (100) — relevan dengan komentar yang dibalas DAN konten artikel ======
+    // Placeholder: {nama} = nama komentator induk, {kutipan} = potongan isi komentar induk,
+    // {topik}/{istilah}/{subjudul} = diekstrak dari konten artikel
+    var REPLY_TEMPLATES = [
+        // Setuju + kutipan (25)
+        'Setuju banget dengan "{kutipan}", {nama}. Bagian {subjudul} memang poin pentingnya.',
+        'Sama, {nama}! "{kutipan}" juga bagian yang paling saya suka.',
+        'Kata {nama} soal "{kutipan}" benar sekali, apalagi terkait {istilah}.',
+        'Sangat setuju, "{kutipan}" persis kesimpulan saya juga.',
+        'Betul banget {nama}, {istilah} memang sering diremehkan padahal krusial.',
+        'Sependapat dengan {nama}. "{kutipan}" — ini yang membuat {topik} menarik.',
+        '"{kutipan}" — kalimat {nama} ini patut digarisbawahi.',
+        'Nah ini dia, {nama} paham maksud artikelnya. Terkait {istilah} memang begitu.',
+        'Setuju, {nama}. Ditambah sedikit: {istilah} juga berlaku di kasus serupa.',
+        '"{kutipan}" — sepaham, {nama}. Saya juga mengalaminya sendiri.',
+        'Betul, {nama}. Poin "{kutipan}" melengkapi pembahasan {subjudul}.',
+        'Saya dukung pendapat {nama} soal "{kutipan}". Tambahan: cek juga bagian {subjudul}.',
+        'Benar sekali. "{kutipan}" adalah inti dari {topik} menurut saya.',
+        'Senada dengan {nama}, terutama bagian "{kutipan}".',
+        'Pendapat {nama} soal "{kutipan}" sangat relevan dengan {topik}.',
+        'Iya, "{kutipan}". Saya pluskan: {istilah} juga perlu diperhatikan.',
+        'Setuju dengan {nama}. Di {subjudul} poin ini dijelaskan lebih rinci.',
+        'Nah, {nama} menangkap intinya: "{kutipan}".',
+        'Sepakat dengan "{kutipan}", {nama}. Prakteknya memang seperti itu.',
+        'Komentar {nama} tepat sasaran. "{kutipan}" juga yang saya rasakan.',
+        'Betul {nama}, apalagi kalau sudah berurusan dengan {istilah}.',
+        'Setuju. "{kutipan}" — dan {subjudul} membahasnya dengan baik.',
+        'Poin {nama} soal "{kutipan}" layak jadi highlight artikel ini.',
+        'Sama pikiran, {nama}. Soal {istilah} memang seperti yang Anda tulis.',
+        '"{kutipan}" — sangat membantu, terima kasih {nama}.',
+        // Tanya-jawab lanjutan (25)
+        'Menarik, {nama}. Untuk "{kutipan}", apakah berlaku juga di kasus {istilah}?',
+        'Boleh dijelaskan maksud "{kutipan}", {nama}? Saya masih agak bingung.',
+        'Pertanyaan bagus, {nama}. Menurut saya "{kutipan}" berkaitan dengan {subjudul}.',
+        'Senada dengan pertanyaan {nama} soal "{kutipan}" — apakah sudah dicoba di {istilah}?',
+        '{nama}, soal "{kutipan}": di artikel ini bagian {subjudul} sebenarnya sudah menjawab.',
+        'Coba lihat {subjudul}, {nama} — terkait "{kutipan}" ada penjelasannya di sana.',
+        'Menambahkan untuk {nama}: {istilah} biasanya jadi jawaban dari "{kutipan}".',
+        'Punya pengalaman serupa dengan "{kutipan}", {nama}. Solusinya di {subjudul}.',
+        'Halo {nama}, soal "{kutipan}" — menurut penjelasan {topik} di atas, iya.',
+        'Untuk "{kutipan}", {nama}, saya sarankan baca ulang bagian {subjudul}.',
+        'Menurut saya, {nama}, "{kutipan}" bisa diatasi dengan memahami {istilah} dulu.',
+        'Kabar baik, {nama}: "{kutipan}" sudah dibahas penulis di {subjudul}.',
+        'Saya juga ingin tahu jawaban atas "{kutipan}". Semoga penulis menjawab.',
+        '{nama}, "{kutipan}" menarik. Apakah ada contoh penerapan di {topik}?',
+        'Menjawab {nama}: "{kutipan}" tergantung konteks, tapi umumnya seperti di {subjudul}.',
+        'Soal "{kutipan}", {nama} — coba bandingkan dengan penjelasan {istilah} di artikel ini.',
+        'Pertanyaan {nama} soal "{kutipan}" relevan banget dengan kondisi saya juga.',
+        'Mungkin bisa membantu {nama}: "{kutipan}" biasanya diselesaikan lewat {istilah}.',
+        'Diskusi menarik antara {nama} soal "{kutipan}" dan pembahasan {topik} di atas.',
+        'Untuk memperjelas "{kutipan}", {nama}, perhatikan alur di {subjudul}.',
+        'Saya pikir "{kutipan}" yang {nama} maksud ada hubungannya dengan {istilah}.',
+        '{nama} menanyakan "{kutipan}" — menurut saya tergantung skala proyeknya.',
+        'Nambahin pertanyaan {nama}: bagaimana kalau "{kutipan}" diterapkan di {istilah}?',
+        'Semoga penulis membaca komentar {nama} soal "{kutipan}" dan membuat artikel lanjutan.',
+        'Sudut pandang {nama} tentang "{kutipan}" menambah wawasan saya soal {topik}.',
+        // Tambah wawasan + topik (25)
+        'Tambahannya, {istilah} juga berkaitan erat dengan apa yang disampaikan {nama}.',
+        'Pengalaman saya mirip {nama}: begitu paham {istilah}, {topik} jadi lebih mudah.',
+        'Melengkapi komentar {nama}: bagian {subjudul} sebenarnya membahas detail ini.',
+        'Menurut saya, {topik} seperti yang dibahas di sini menjawab keraguan {nama}.',
+        'Di dunia kerja, {istilah} memang seperti yang {nama} kutik dari artikel ini.',
+        'Tambahan kecil untuk {nama}: {istilah} sering jadi penyebab kebingungan di awal.',
+        'Betul, dan {subjudul} memperkuat poin yang disampaikan {nama}.',
+        'Konteks {topik} membuat pendapat {nama} makin masuk akal.',
+        'Setelah praktek, {istilah} terbukti seperti yang {nama} sampaikan.',
+        'Saya bisa membuktikan sendiri, {nama}: {istilah} bekerja persis seperti pembahasan {topik} ini.',
+        'Komentar {nama} cocok dipadukan dengan penjelasan di {subjudul}.',
+        'Untuk pemula, saran saya sejalan dengan {nama}: mulai dari {istilah} dulu.',
+        'Sisi menarik dari {topik} adalah justru seperti yang disorot {nama}.',
+        'Menurut pengalaman saya, {istilah} adalah kunci — sejalan dengan {nama}.',
+        'Kedalaman pembahasan {subjudul} menjawab apa yang butuhkan {nama}.',
+        'Sepakat dengan arah diskusi {nama}; {topik} memang butuh pendekatan bertahap.',
+        'Ada satu tips lagi untuk {nama} terkait {istilah}: pelajari contoh di {subjudul}.',
+        'Artikel {topik} seperti ini memang mengundang diskusi berkualitas seperti komentar {nama}.',
+        'Saya sempat ragu juga soal {istilah}, {nama} — akhirnya jelas setelah baca {subjudul}.',
+        'Dukungan untuk {nama}: pembahasan {topik} di sini sudah menjawab kebanyakan kasus.',
+        'Kalau ditambah {istilah}, poin yang {nama} sampaikan makin lengkap.',
+        'Pengalaman serupa dengan {nama} — {topik} ini memang sering disalahpahami.',
+        'Nambahkan dari sisi lain, {nama}: {istilah} punya batasan yang perlu dipahami juga.',
+        'Semoga pembahasan {topik} berikutnya menjawab hal yang {nama} angkat.',
+        'Bagus diskusinya, {nama}. Ini menunjukkan artikel {topik} benar-benar relevan.',
+        // Apresiasi + kutipan (25)
+        'Terima kasih {nama}, "{kutipan}" menambah perspektif baru untuk saya.',
+        'Komentar {nama} soal "{kutipan}" wajib dibaca siapa pun yang belajar {topik}.',
+        'Apresiasi untuk {nama} — "{kutipan}" poin yang jarang disorot orang.',
+        'Setiap komentar {nama} soal {topik} selalu menambah wawasan.',
+        '"{kutipan}" — terima kasih sudah berbagi, {nama}. Sangat membantu.',
+        'Salut dengan kedalaman komentar {nama} terkait {istilah}.',
+        'Belajar banyak dari diskusi {nama} di sini, terutama soal "{kutipan}".',
+        'Terima kasih {nama}, kini saya makin paham hubungan {istilah} dengan {topik}.',
+        'Komentar yang berkualitas, {nama}. "{kutipan}" tepat sekali.',
+        'Bagus sekali masukan {nama} tentang "{kutipan}".',
+        'Dari semua komentar, pendapat {nama} soal "{kutipan}" paling nempel dengan saya.',
+        'Terima kasih sudah menyoroti "{kutipan}", {nama} — bagian {subjudul} memang penting.',
+        'Komentar {nama} membuat saya penasaran membaca ulang bagian {subjudul}.',
+        'Diskusi seperti ini yang membuat artikel {topik} makin bernilai. Terima kasih {nama}.',
+        'Setiap poin {nama} tentang {istilah} layak dijadikan catatan.',
+        'Terima kasih tambahannya, {nama}. Menjernihkan pembahasan {subjudul}.',
+        'Wah, "{kutipan}" — ini perspektif yang belum saya pikirkan. Terima kasih {nama}.',
+        'Semoga {nama} terus berbagi. Komentar soal "{kutipan}" ini sangat berbobot.',
+        'Saya setuju semua poin {nama}, terutama yang terkait {istilah}.',
+        'Terima kasih, {nama}. Diskusi soal "{kutipan}" menjawab kebingungan saya.',
+        'Komentar {nama} pantas di-pin — "{kutipan}" ringkasan terbaik dari {subjudul}.',
+        'Manis sekali diskusinya. {nama} dan penulis sama-sama menjelaskan {topik} dengan baik.',
+        'Kekuatan artikel {topik} ini ada pada pembaca seperti {nama}.',
+        'Menyimak komentar {nama} soal "{kutipan}" jadi tambah paham. Terima kasih.',
+        'Salam untuk {nama}, kutipan "{kutipan}" saya jadikan bahan belajar {istilah}.'
+    ];
+
     var DOMAINS = ['gmail.com', 'yahoo.co.id', 'outlook.com', 'ymail.com', 'hotmail.com'];
 
     function pick(arr) {
@@ -216,10 +326,61 @@
             .replace(/\{topik\}/g, terms.topik);
     }
 
-    // Isi ketiga input form komentar sekaligus
+    // Ambil konteks komentar induk (mode balasan): nama + potongan isi komentar
+    // dari kartu komentar ber-data-comment-id yang dirender di halaman
+    function extractParentContext() {
+        var ctx = { id: '', name: '', snippet: '' };
+        try {
+            var parentInput = document.getElementById('commentParentId');
+            ctx.id = parentInput ? String(parentInput.value || '').trim() : '';
+            if (!ctx.id) return ctx;
+            var nameEl = document.getElementById('replyingToName');
+            ctx.name = nameEl ? String(nameEl.textContent || '').trim() : '';
+            var card = document.querySelector('[data-comment-id="' + ctx.id.replace(/"/g, '') + '"]');
+            if (card) {
+                var body = card.querySelector('.card-text');
+                if (body) ctx.snippet = String(body.textContent || '').replace(/\s+/g, ' ').trim();
+            }
+        } catch (e) { /* abaikan, fallback di bawah */ }
+        return ctx;
+    }
+
+    // Potongan kutipan dari isi komentar induk: 3-8 kata acak, dipotong di batas kata
+    function makeSnippet(content) {
+        var words = String(content || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+        if (!words.length) return '';
+        var maxLen = Math.min(words.length, 3 + Math.floor(Math.random() * 6));
+        var start = Math.max(0, Math.floor(Math.random() * Math.max(1, words.length - maxLen)));
+        var frag = words.slice(start, start + maxLen).join(' ');
+        // buang tanda baca gantung di akhir/awal fragmen
+        frag = frag.replace(/^[,.;:!?)\]]+|[,.;:!?\(\[]+$/g, '').trim();
+        return frag;
+    }
+
+    // Isi ketiga input form komentar sekaligus.
+    // Mode balasan (commentParentId terisi): pakai REPLY_TEMPLATES yang mengutip
+    // komentar induk + tetap menyisipkan konteks artikel ({topik}/{istilah}/{subjudul}).
     function randomizeComment() {
         var name = pick(Math.random() < 0.5 ? NAMA_PRIA : NAMA_WANITA);
-        var comment = fillTemplate(pick(TEMPLATES), extractTerms());
+        var terms = extractTerms();
+        var parent = extractParentContext();
+        var comment;
+        if (parent.id) {
+            var replyTerms = {
+                topik: terms.topik,
+                subjuduls: terms.subjuduls,
+                istilahs: terms.istilahs,
+                nama: parent.name || pick(NAMA_PRIA.concat(NAMA_WANITA)),
+                // fallback: bila isi komentar induk tak terbaca, pakai istilah artikel
+                // agar kutipan dalam tanda petik tetap terbaca natural
+                kutipan: makeSnippet(parent.snippet) || pick(terms.istilahs)
+            };
+            comment = fillTemplate(pick(REPLY_TEMPLATES), replyTerms)
+                .replace(/\{nama\}/g, replyTerms.nama)
+                .replace(/\{kutipan\}/g, replyTerms.kutipan);
+        } else {
+            comment = fillTemplate(pick(TEMPLATES), terms);
+        }
         var nameEl = document.getElementById('commentName');
         var emailEl = document.getElementById('commentEmail');
         var contentEl = document.getElementById('commentContent');
@@ -251,8 +412,11 @@
         NAMA_PRIA: NAMA_PRIA,
         NAMA_WANITA: NAMA_WANITA,
         TEMPLATES: TEMPLATES,
+        REPLY_TEMPLATES: REPLY_TEMPLATES,
         randomizeComment: randomizeComment,
         makeEmail: makeEmail,
-        extractTerms: extractTerms
+        extractTerms: extractTerms,
+        extractParentContext: extractParentContext,
+        makeSnippet: makeSnippet
     };
 })();
