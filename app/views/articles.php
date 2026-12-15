@@ -250,7 +250,16 @@ class ArticleView {
 								<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
 							</div>
 							<div class="modal-body">
-								<h6 id="commentsArticleTitle" class="fw-bold mb-3"></h6>
+								<div class="d-flex align-items-center gap-2 mb-3">
+									<!-- NAVIGASI ANTAR ARTIKEL: < = terbaru, > = terlama -->
+									<div class="btn-group btn-group-sm flex-shrink-0" id="commentsNav">
+										<button type="button" class="btn btn-outline-secondary" id="commentsNavPrev"
+											title="Artikel terbaru" disabled>&lt;</button>
+										<button type="button" class="btn btn-outline-secondary" id="commentsNavNext"
+											title="Artikel terlama" disabled>&gt;</button>
+									</div>
+									<h6 id="commentsArticleTitle" class="fw-bold mb-0"></h6>
+								</div>
 								<div class="d-flex gap-3 mb-3">
 									<span class="badge bg-primary fs-6">
 										<i class="bi bi-eye"></i> <span id="commentsViewCount">0</span> dilihat
@@ -267,6 +276,11 @@ class ArticleView {
 									</button>
 									<button type="button" class="btn btn-sm btn-success" id="btnApproveMarked" disabled>
 										<i class="bi bi-check-all"></i> Terima
+									</button>
+									<!-- TOLAK: khusus komentar yang sudah approved (batalkan approval) -->
+									<button type="button" class="btn btn-sm btn-danger" id="btnRejectMarked" disabled
+										title="Khusus komentar yang sudah approved — aktif jika yang diceklist adalah approved">
+										<i class="bi bi-x-lg"></i> TOLAK
 									</button>
 									<small class="text-muted" id="commentsMarkInfo"></small>
 								</div>
