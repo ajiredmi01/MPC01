@@ -116,6 +116,7 @@ $htmlContent = str_replace('<a ', '<a class="text-primary fw-medium" ', $htmlCon
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/contrib/auto-render.min.js"></script>
     <!-- Upgrade link gambar tanpa ekstensi (mis. images.openai.com, unsplash) menjadi <img> -->
     <script defer src="<?= ASSETS_URL ?>js/md-image-link.js?v=<?= time() ?>"></script>
+    <script defer src="<?= ASSETS_URL ?>js/comment-generator.js?v=<?= time() ?>"></script>
     <script>
         document.addEventListener("DOMContentLoaded", function () {
             var target = document.querySelector(".article-content");
@@ -247,6 +248,9 @@ $htmlContent = str_replace('<a ', '<a class="text-primary fw-medium" ', $htmlCon
                             </div>
                             <button type="submit" class="btn btn-primary">
                                 <i class="bi bi-send"></i> <span id="submitBtnText">Kirim Komentar</span>
+                            </button>
+                            <button type="button" id="btnGenComment" class="btn btn-outline-success ms-2" title="Mengisi nama, email, dan komentar secara acak dan relevan dengan artikel">
+                                <i class="bi bi-dice-5"></i> Klik tombol untuk mengacak semua input
                             </button>
                             <div id="commentMessage" class="alert mt-3" style="display:none;"></div>
                         </form>
