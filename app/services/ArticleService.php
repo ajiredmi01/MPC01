@@ -62,6 +62,17 @@ class ArticleService {
 			FOREIGN KEY (parent_id) REFERENCES comments(id) ON DELETE CASCADE
 		);
 
+			-- LOG KUNJUNGAN HARIAN (statistik tren per-hari, ringan: 1 insert per kunjungan)
+			CREATE TABLE IF NOT EXISTS article_visit_log (
+				id 			INTEGER PRIMARY KEY AUTOINCREMENT,
+				article_id	INTEGER NOT NULL,
+				visit_date	DATE NOT NULL,
+				created_at	DATETIME DEFAULT (datetime('now', 'localtime')),
+				FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE
+			);
+			CREATE INDEX IF NOT EXISTS idx_visit_log_date ON article_visit_log(visit_date);
+			CREATE INDEX IF NOT EXISTS idx_visit_log_article ON article_visit_log(article_id);
+
 	";
 	$this->pdo->exec($sql);
 	// Tambah kolom jika tabel sudah ada (biar aman saat update)
@@ -364,6 +375,70 @@ class ArticleService {
 	public function incrementViews($id) {
 		$stmt = $this->pdo->prepare("UPDATE articles SET views = COALESCE(views, 0) + 1 WHERE id = ?");
 		$stmt->execute([$id]);
+		// CATATAN KUNJUNGAN HARIAN: 1 baris per kunjungan (ringan), dipakai
+		// untuk grafik tren per-hari di halaman articles.
+		try {
+			$log = $this->pdo->prepare("INSERT INTO article_visit_log (article_id, visit_date) VALUES (?, ?)");
+			$log->execute([$id, date('Y-m-d')]);
+		} catch (Exception $e) {
+			// Tabel belum ada / gagal log: jangan ganggu tampilan artikel
+		}
+	}
+
+	/**
+	 * Tren kunjungan per-hari (dari article_visit_log).
+	 * Return: [['date' => 'Y-m-d', 'total' => N], ...] panjang = $days, hari kosong = 0.
+	 */
+	public function getVisitTrend($days = 30) {
+		$days = max(1, min(365, (int)$days));
+		$cutoff = date('Y-m-d', strtotime('-' . ($days - 1) . ' days'));
+		$stmt = $this->pdo->prepare("SELECT visit_date, COUNT(*) AS total FROM article_visit_log WHERE visit_date >= ? GROUP BY visit_date");
+		$stmt->execute([$cutoff]);
+		$map = [];
+		foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+			$map[$row['visit_date']] = (int)$row['total'];
+		}
+		// Isi deret hari lengkap (hari tanpa kunjungan = 0) supaya grafik kontinu
+		$series = [];
+		for ($i = $days - 1; $i >= 0; $i--) {
+			$d = date('Y-m-d', strtotime("-$i days"));
+			$series[] = ['date' => $d, 'total' => isset($map[$d]) ? (int)$map[$d] : 0];
+		}
+		return $series;
+	}
+
+	/**
+	 * Komentar yang paling banyak dibalas (Top Thread) — hitung dari parent_id.
+	 * $days > 0: hanya balasan dalam N hari terakhir yang dihitung.
+	 * Return: [['id','name','content','article_id','article_title','reply_count'], ...]
+	 */
+	public function getTopCommentThreads($limit = 5, $days = 0) {
+		$limit = max(1, min(20, (int)$limit));
+		$days = max(0, (int)$days);
+		$sql = "SELECT c.id, c.name, c.content, c.article_id, a.title AS article_title, COUNT(r.id) AS reply_count
+				FROM comments c
+				JOIN comments r ON r.parent_id = c.id AND r.is_approved = 1
+				JOIN articles a ON a.id = c.article_id";
+		$params = [];
+		if ($days > 0) {
+			$sql .= " WHERE r.date_add >= ?";
+			$params[] = date('Y-m-d 00:00:00', strtotime('-' . ($days - 1) . ' days'));
+		}
+		$sql .= " GROUP BY c.id, c.name, c.content, c.article_id, a.title
+				  ORDER BY reply_count DESC, c.id DESC
+				  LIMIT $limit";
+		$stmt = $this->pdo->prepare($sql);
+		$stmt->execute($params);
+		$rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+		foreach ($rows as &$r) {
+			$r['reply_count'] = (int)$r['reply_count'];
+			// Potongan komentar singkat untuk widget
+			$content = trim((string)$r['content']);
+			$cut = function_exists('mb_substr') ? mb_substr($content, 0, 90) : substr($content, 0, 90);
+			if (strlen($content) > 90) $cut .= '...';
+			$r['content'] = $cut;
+		}
+		return $rows;
 	}
 
 	public function getByTitle($title, $requirePublished = false) {

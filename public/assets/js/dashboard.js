@@ -457,4 +457,112 @@ $(document).ready(function () {
 		});
 	}, 10000);
 
+	// === STATISTIK /articles: TREN KUNJUNGAN (SVG murni) + TOP THREAD KOMENTAR ===
+	function statEsc(text) {
+		const div = document.createElement('div');
+		div.textContent = text == null ? '' : String(text);
+		return div.innerHTML;
+	}
+
+	let visitTrendDays = 30;
+
+	function loadVisitTrend(days) {
+		visitTrendDays = days;
+		const cacheBust = new Date().getTime();
+		$('#visitTrendChart').html(`
+			<div class="text-center py-4 visit-loading">
+				<div class="spinner-border text-primary" role="status" aria-hidden="true"></div>
+				<p class="mt-2 mb-0 text-muted">Memuat grafik kunjungan...</p>
+			</div>
+		`);
+		$.get(`${API_ARTICLES_URL}articles.php?token=${API_TOKEN}&action=getVisitTrend&days=${days}&_=${cacheBust}`, res => {
+			const series = (res && res.data) || [];
+			renderVisitTrendChart(series, days);
+			$('#visitTrendTotal').text(res && res.total != null ? `Total ${days} hari: ${Number(res.total).toLocaleString('id-ID')} kunjungan` : '');
+		}).fail(() => $('#visitTrendChart').html('<p class="text-danger">Gagal memuat grafik kunjungan.</p>'));
+	}
+
+	// Grafik SVG/CSS murni: area + garis kunjungan per hari (tanpa dependensi)
+	function renderVisitTrendChart(series, days) {
+		const $box = $('#visitTrendChart').empty();
+		if (!series.length) {
+			$box.html('<p class="text-muted">Belum ada data kunjungan.</p>');
+			return;
+		}
+		const W = 600, H = 180, PAD = 12;
+		const n = series.length;
+		const max = Math.max(1, ...series.map(s => s.total)) * 1.15;
+		const stepX = (W - PAD * 2) / Math.max(1, n - 1);
+		const pts = series.map((s, i) => [
+			PAD + i * stepX,
+			H - PAD - (s.total / max) * (H - PAD * 2)
+		]);
+		const line = pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+		const area = `${PAD},${H - PAD} ${line} ${W - PAD},${H - PAD}`;
+		// Label tanggal: awal, tengah, akhir
+		const labelAt = (i) => {
+			const d = series[i].date.slice(5); // MM-DD
+			const x = Math.min(W - 40, Math.max(4, pts[i][0] - 16));
+			return `<text x="${x}" y="${H - 1}" font-size="10" fill="#64748b">${d}</text>`;
+		};
+		const mid = Math.floor((n - 1) / 2);
+		const svg = `<?xml version="1.0"?>
+			<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Grafik kunjungan ${days} hari">
+				<line x1="${PAD}" y1="${H - PAD}" x2="${W - PAD}" y2="${H - PAD}" stroke="#e2e8f0" stroke-width="1"/>
+				<polygon points="${area}" fill="rgba(13,110,253,.12)"/>
+				<polyline points="${line}" fill="none" stroke="#0d6efd" stroke-width="2.5"/>
+				${labelAt(0)}${labelAt(mid)}${labelAt(n - 1)}
+			</svg>`;
+		$box.html(svg.replace(/<\?xml version="1\.0"\?>\s*/, ''));
+	}
+
+	function loadTopThreads() {
+		const cacheBust = new Date().getTime();
+		$('#topThreadsList').html(`
+			<div class="text-center py-4 threads-loading">
+				<div class="spinner-border text-danger" role="status" aria-hidden="true"></div>
+				<p class="mt-2 mb-0 text-muted">Memuat top thread...</p>
+			</div>
+		`);
+		$.get(`${API_ARTICLES_URL}articles.php?token=${API_TOKEN}&action=getTopCommentThreads&limit=5&days=0&_=${cacheBust}`, res => {
+			const threads = (res && res.data) || [];
+			const $box = $('#topThreadsList').empty();
+			if (!threads.length) {
+				$box.html('<p class="text-muted"><i class="bi bi-chat-square-text"></i> Belum ada balasan komentar.</p>');
+				return;
+			}
+			const maxReplies = Math.max(...threads.map(t => t.reply_count), 1);
+			threads.forEach((t, i) => {
+				const rankClass = i === 0 ? 'r1' : i === 1 ? 'r2' : i === 2 ? 'r3' : 'rx';
+				$box.append(`
+					<div class="d-flex gap-2 py-2 border-bottom ${i === threads.length - 1 ? 'border-0' : ''} thread-item">
+						<div class="flex-shrink-0 d-flex align-items-center justify-content-center rounded fw-bold stat-rank ${rankClass}" style="width:28px;height:28px;font-size:.85rem">${i + 1}</div>
+						<div class="flex-grow-1 overflow-hidden">
+							<div class="fw-semibold small">${statEsc(t.name)}</div>
+							<div class="text-muted small text-truncate" title="${statEsc(t.content)}">"${statEsc(t.content)}"</div>
+							<div class="small stat-art">\ud83d\udcc4 ${statEsc(t.article_title)}</div>
+							<div class="progress mt-1" style="height:5px">
+								<div class="progress-bar bg-info" style="width:${Math.round((t.reply_count / maxReplies) * 100)}%"></div>
+							</div>
+						</div>
+						<div class="flex-shrink-0 text-end">
+							<span class="badge bg-warning text-dark" title="Jumlah balasan">\ud83d\udcac ${t.reply_count}</span>
+						</div>
+					</div>
+				`);
+			});
+		}).fail(() => $('#topThreadsList').html('<p class="text-danger">Gagal memuat top thread.</p>'));
+	}
+
+	// Tab rentang hari grafik kunjungan
+	$(document).on('click', '#visitTrendTabs button', function () {
+		$('#visitTrendTabs button').removeClass('active');
+		$(this).addClass('active');
+		loadVisitTrend(parseInt($(this).data('days'), 10) || 30);
+	});
+
+	// Muat hanya bila elemen statistik ada (halaman /articles)
+	if ($('#visitTrendChart').length) loadVisitTrend(30);
+	if ($('#topThreadsList').length) loadTopThreads();
+
 });

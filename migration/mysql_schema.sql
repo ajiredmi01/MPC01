@@ -105,6 +105,19 @@ CREATE TABLE IF NOT EXISTS comments (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================
+-- TABLE: article_visit_log (LOG KUNJUNGAN HARIAN — statistik tren per-hari)
+-- ============================================
+CREATE TABLE IF NOT EXISTS article_visit_log (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    article_id INT UNSIGNED NOT NULL,
+    visit_date DATE NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE,
+    INDEX idx_visit_log_date (visit_date),
+    INDEX idx_visit_log_article (article_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================
 -- TABLE: users
 -- ============================================
 CREATE TABLE IF NOT EXISTS users (
