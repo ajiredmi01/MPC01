@@ -1032,6 +1032,30 @@ class ArticleService {
 		return $stmt->rowCount();
 	}
 
+	/** TOLAK MASSAL (batalkan approval) — khusus komentar yang sudah approved; kembalikan jumlah yang ditolak */
+	public function rejectCommentsBulk(array $commentIds) {
+		$ids = array_values(array_unique(array_filter(array_map('intval', $commentIds), function ($v) { return $v > 0; })));
+		if (!$ids) return 0;
+		$in = implode(',', array_fill(0, count($ids), '?'));
+		$stmt = $this->pdo->prepare("UPDATE comments SET is_approved = 0 WHERE id IN ($in) AND is_approved = 1");
+		$stmt->execute($ids);
+		return $stmt->rowCount();
+	}
+
+	/** NAVIGASI MODAL KOMENTAR: id artikel terbaru (<) dan terlama (>) relatif terhadap artikel ini,
+	 *  urutan date_add DESC (sama dengan urutan daftar artikel) */
+	public function getArticleNeighbors($articleId) {
+		$stmt = $this->pdo->prepare("SELECT id FROM articles ORDER BY date_add DESC, id DESC");
+		$stmt->execute();
+		$ids = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+		$idx = array_search((int)$articleId, $ids, true);
+		if ($idx === false) return ['prev_id' => null, 'next_id' => null];
+		return [
+			'prev_id' => $idx > 0 ? $ids[$idx - 1] : null,			// artikel lebih baru
+			'next_id' => $idx < count($ids) - 1 ? $ids[$idx + 1] : null,	// artikel lebih lama
+		];
+	}
+
 	/** PENANDAAN EMAIL: map email => jumlah komentar yang sudah dihapus (untuk badge di modal komentar) */
 	public function getCommenterDeletionFlags(array $emails) {
 		$emails = array_values(array_unique(array_filter(array_map(function ($e) { return strtolower(trim((string)$e)); }, $emails))));

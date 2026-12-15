@@ -1499,6 +1499,57 @@ $(document).ready(function () {
 		});
 	});
 
+	// === [TOLAK] MASSAL: khusus komentar yang sudah approved — batalkan approval ===
+	$(document).on('click', '#btnRejectMarked', function () {
+		const ids = [];
+		$('#commentsList .comment-mark:checked').each(function () {
+			if ($(this).data('approved') == 1) ids.push($(this).data('id'));
+		});
+		if (ids.length === 0) {
+			showToast('Tandai komentar yang sudah approved untuk ditolak', 'warning');
+			return;
+		}
+		if (!confirm(`Tolak (batalkan approval) ${ids.length} komentar yang ditandai?`)) return;
+		
+		const $btn = $(this);
+		$btn.prop('disabled', true).html('<i class="bi bi-hourglass-split"></i>');
+		
+		$.ajax({
+			url: `${API_URL_ARTICLES}articles.php?token=${API_TOKEN}&action=rejectCommentsBulk`,
+			method: 'POST',
+			contentType: 'application/json',
+			data: JSON.stringify({ comment_ids: ids })
+		})
+		.done(res => {
+			if (res.success) {
+				showToast(res.message || `${ids.length} komentar ditolak`, 'success');
+				const articleId = window.currentCommentsArticleId;
+				if (articleId) openCommentsModal(articleId);
+				loadArticles(currentPage, searchQuery);
+				if (typeof window.loadPendingCommentsArticles === 'function') {
+					window.loadPendingCommentsArticles();
+				}
+			} else {
+				showToast(res.message || res.error || 'Gagal tolak massal', 'danger');
+				$btn.prop('disabled', false).html('<i class="bi bi-x-lg"></i> TOLAK');
+			}
+		})
+		.fail(() => {
+			showToast('Gagal tolak massal', 'danger');
+			$btn.prop('disabled', false).html('<i class="bi bi-x-lg"></i> TOLAK');
+		});
+	});
+
+	// === NAVIGASI ANTAR ARTIKEL di modal komentar: < = terbaru, > = terlama ===
+	$(document).on('click', '#commentsNavPrev', function () {
+		const prevId = (window.currentCommentsNav || {}).prev_id;
+		if (prevId) openCommentsModal(prevId);
+	});
+	$(document).on('click', '#commentsNavNext', function () {
+		const nextId = (window.currentCommentsNav || {}).next_id;
+		if (nextId) openCommentsModal(nextId);
+	});
+
 	// === FIX: Blur focused element before modal hides to prevent aria-hidden warning ===
 	$('#commentsModal, #detailModal, #editModal, #createModal').on('hide.bs.modal', function () {
 		const activeEl = document.activeElement;
@@ -1524,8 +1575,11 @@ $(document).ready(function () {
 function updateApproveMarkedState() {
 	const $boxes = $('#commentsList .comment-mark');
 	const total = $boxes.filter(':checked').length;
+	const approvedChecked = $boxes.filter(':checked').filter(function () { return $(this).data('approved') == 1; }).length;
 	$('#btnApproveMarked').prop('disabled', total === 0);
-	$('#commentsMarkInfo').text(total > 0 ? `${total} komentar ditandai` : '');
+	// [TOLAK] khusus komentar yang sudah approved: aktif jika ada yang diceklist ber-status approved
+	$('#btnRejectMarked').prop('disabled', approvedChecked === 0);
+	$('#commentsMarkInfo').text(total > 0 ? `${total} komentar ditandai` + (approvedChecked > 0 ? ` · ${approvedChecked} approved` : '') : '');
 	$('#btnMarkAllComments').html(total > 0 && total === $boxes.length
 		? '<i class="bi bi-square"></i> Batal Tandai'
 		: '<i class="bi bi-check2-square"></i> Tandai Semua');
@@ -1535,6 +1589,7 @@ function updateApproveMarkedState() {
 function resetCommentsMarking() {
 	$('#commentsList .comment-mark').prop('checked', false);
 	$('#btnApproveMarked').prop('disabled', true).html('<i class="bi bi-check-all"></i> Terima');
+	$('#btnRejectMarked').prop('disabled', true).html('<i class="bi bi-x-lg"></i> TOLAK');
 	$('#commentsMarkInfo').text('');
 }
 
@@ -1571,6 +1626,11 @@ function openCommentsModal(articleId) {
 			
 			// Penandaan email komentator (jumlah komentar yang pernah dihapus per email)
 			window.currentCommentDeletionFlags = response.deletion_flags || {};
+			
+			// Navigasi antar artikel: < = terbaru, > = terlama (disabled di ujung)
+			window.currentCommentsNav = response.nav || {};
+			$('#commentsNavPrev').prop('disabled', !window.currentCommentsNav.prev_id);
+			$('#commentsNavNext').prop('disabled', !window.currentCommentsNav.next_id);
 			
 			// Reset tanda massal dari artikel sebelumnya
 			resetCommentsMarking();
