@@ -59,7 +59,7 @@ $ngen   = $input['ngen'];
 
 // -------------------------------------------------------
 
-$allowedActions = ['getAll', 'searchByTitle', 'detail', 'getByIds', 'edit', 'generate', 'delete', 'resetx', 'create', 'getOwner', 'setOwner', 'removeOwner', 'getHashtagSuggestions', 'getEmptyTitles','publish', 'unpublish', 'deleteEmptyTitle', 'findWikiContext', 'replaceWikiContext', 'getRelatedArticles', 'uploadImage', 'replika', 'getComments', 'addComment', 'getCommentCount', 'getCommentsWithReplies', 'approveComment', 'deleteComment', 'getArticlesWithPendingComments'];
+$allowedActions = ['getAll', 'searchByTitle', 'detail', 'getByIds', 'edit', 'generate', 'delete', 'resetx', 'create', 'getOwner', 'setOwner', 'removeOwner', 'getHashtagSuggestions', 'getEmptyTitles','publish', 'unpublish', 'deleteEmptyTitle', 'findWikiContext', 'replaceWikiContext', 'getRelatedArticles', 'uploadImage', 'replika', 'getComments', 'addComment', 'getCommentCount', 'getCommentsWithReplies', 'approveComment', 'deleteComment', 'getArticlesWithPendingComments', 'getVisitTrend', 'getTopCommentThreads'];
 if (!in_array($action, $allowedActions)) {
 	http_response_code(400);
 	echo json_encode(['error' => 'Invalid action']);
@@ -1017,6 +1017,42 @@ switch ($action) {
 		} catch (Exception $e) {
 			http_response_code(500);
 			echo json_encode(['error' => 'Gagal memuat data: ' . $e->getMessage()]);
+		}
+		break;
+
+	case 'getVisitTrend':
+		// http://localhost:8897/api/articles.php?action=getVisitTrend&days=30&token=...
+		// Tren kunjungan per-hari (dari article_visit_log) untuk grafik SVG di /articles
+		try {
+			$days = (int)($_GET['days'] ?? 30);
+			$series = $service->getVisitTrend($days);
+			echo json_encode([
+				'success' => true,
+				'days' => max(1, min(365, $days)),
+				'total' => array_sum(array_column($series, 'total')),
+				'data' => $series
+			]);
+		} catch (Exception $e) {
+			http_response_code(500);
+			echo json_encode(['error' => 'Gagal memuat tren kunjungan: ' . $e->getMessage()]);
+		}
+		break;
+
+	case 'getTopCommentThreads':
+		// http://localhost:8897/api/articles.php?action=getTopCommentThreads&limit=5&days=0&token=...
+		// Komentar yang paling banyak dibalas (hitung dari parent_id)
+		try {
+			$limit = (int)($_GET['limit'] ?? 5);
+			$days = (int)($_GET['days'] ?? 0);
+			$threads = $service->getTopCommentThreads($limit, $days);
+			echo json_encode([
+				'success' => true,
+				'total' => count($threads),
+				'data' => $threads
+			]);
+		} catch (Exception $e) {
+			http_response_code(500);
+			echo json_encode(['error' => 'Gagal memuat top thread: ' . $e->getMessage()]);
 		}
 		break;
 

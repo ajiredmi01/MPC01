@@ -60,6 +60,37 @@
 
 	<?php if($_GET['url']==='articles') { ?>
 
+				<!-- STATISTIK: TREN KUNJUNGAN (SVG murni) + TOP THREAD KOMENTAR -->
+				<div class="mt-5" id="statistikSection">
+					<div class="row g-3">
+						<div class="col-12 col-lg-7">
+							<div class="card shadow-sm h-100">
+								<div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+									<span class="fw-bold"><i class="bi bi-graph-up text-primary"></i> Statistik Kunjungan</span>
+									<div class="btn-group btn-group-sm" role="group" id="visitTrendTabs">
+										<button type="button" class="btn btn-outline-primary" data-days="7">7 hari</button>
+										<button type="button" class="btn btn-outline-primary active" data-days="30">30 hari</button>
+										<button type="button" class="btn btn-outline-primary" data-days="90">90 hari</button>
+									</div>
+								</div>
+								<div class="card-body">
+									<div id="visitTrendChart"><p class="text-muted">Memuat...</p></div>
+									<div class="d-flex gap-3 small text-muted mt-2">
+										<span><span class="d-inline-block rounded" style="width:10px;height:10px;background:#0d6efd"></span> Kunjungan/hari</span>
+										<span id="visitTrendTotal"></span>
+									</div>
+								</div>
+							</div>
+						</div>
+						<div class="col-12 col-lg-5">
+							<div class="card shadow-sm h-100">
+								<div class="card-header bg-white fw-bold"><i class="bi bi-fire text-danger"></i> Komentar Paling Banyak Dibalas</div>
+								<div class="card-body" id="topThreadsList"><p class="text-muted">Memuat...</p></div>
+							</div>
+						</div>
+					</div>
+				</div>
+
 				<!-- DAFTAR JUDUL YANG TIDAK DITEMUKAN -->
 				<div class="mt-5" id="emptyTitlesSection">
 					<div class="d-flex justify-content-between align-items-center mb-3">
