@@ -95,6 +95,7 @@ class ArticleView {
 			<script src="<?= ASSETS_URL ?>/js/markdown-editor.js?v=<?= time() ?>" defer></script>
 			<script src="<?= ASSETS_URL ?>/js/markdown-toolbar.js?v=<?= time() ?>" defer></script>
 			
+			<script src="<?= ASSETS_URL ?>/js/comment-link-card.js?v=<?= time() ?>" defer></script>
 			<script src="<?= ASSETS_URL ?>/js/articles.js?v=<?= time() ?>" defer></script>
 			<link href="<?= ASSETS_URL ?>/css/articles.css?v=<?= time() ?>" rel="stylesheet">
 			<link href="<?= ASSETS_URL ?>/css/articles-modal.css?v=<?= time() ?>" rel="stylesheet">

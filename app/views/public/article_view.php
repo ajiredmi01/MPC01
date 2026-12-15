@@ -135,6 +135,7 @@ $htmlContent = str_replace('<a ', '<a class="text-primary fw-medium" ', $htmlCon
     <script defer src="<?= ASSETS_URL ?>js/md-image-link.js?v=<?= time() ?>"></script>
     <?php if (!empty($canUseCommentGenerator)): // generator komentar: hanya akun allowlist (development) ?>
     <script defer src="<?= ASSETS_URL ?>js/comment-generator.js?v=<?= time() ?>"></script>
+    <script defer src="<?= ASSETS_URL ?>js/comment-link-card.js?v=<?= time() ?>"></script>
     <?php endif; ?>
     <script>
         document.addEventListener("DOMContentLoaded", function () {
@@ -343,6 +344,14 @@ $htmlContent = str_replace('<a ', '<a class="text-primary fw-medium" ', $htmlCon
                     // Build comment tree
                     const tree = buildCommentTree(data.data);
                     container.innerHTML = renderCommentTree(tree, 0);
+                    // URL /artikel/<slug> yang di-paste -> link card (teks / gambar+teks)
+                    if (typeof window.upgradeCommentArticleLinks === 'function') {
+                        window.upgradeCommentArticleLinks(container, {
+                            apiBase: `${BASE_URL}articletoken/?action=`,
+                            token: API_TOKEN,
+                            siteName: 'MPC1'
+                        });
+                    }
                 })
                 .catch(err => {
                     document.getElementById('commentsList').innerHTML = '<p class="text-danger">Gagal memuat komentar</p>';

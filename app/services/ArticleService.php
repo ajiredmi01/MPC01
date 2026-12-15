@@ -1042,6 +1042,28 @@ class ArticleService {
 		return $stmt->rowCount();
 	}
 
+	/** RESOLUSI LINK ARTIKEL DI KOMENTAR: slug => {title, thumb}.
+	 *  Thumb = gambar pertama di dalam konten (markdown ![alt](src) atau <img src>), null bila tidak ada. */
+	public function getArticleLinksBySlugs(array $slugs) {
+		$slugs = array_values(array_unique(array_filter(array_map('trim', $slugs), function ($s) { return $s !== ''; })));
+		if (!$slugs) return [];
+		$slugs = array_slice($slugs, 0, 50);	// batasi jumlah lookup per request
+		$in = implode(',', array_fill(0, count($slugs), '?'));
+		$stmt = $this->pdo->prepare("SELECT slug, title, content FROM articles WHERE slug IN ($in)");
+		$stmt->execute($slugs);
+		$map = [];
+		foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+			$thumb = null;
+			if (!empty($row['content']) && preg_match('/!\[[^\]]*\]\(([^)\s]+)/', $row['content'], $m)) {
+				$thumb = $m[1];
+			} elseif (!empty($row['content']) && preg_match('/<img[^>]+src=["\']([^"\']+)["\']/i', $row['content'], $m2)) {
+				$thumb = $m2[1];
+			}
+			$map[$row['slug']] = ['title' => $row['title'], 'thumb' => $thumb];
+		}
+		return $map;
+	}
+
 	/** NAVIGASI MODAL KOMENTAR: id artikel terbaru (<) dan terlama (>) relatif terhadap artikel ini,
 	 *  urutan date_add DESC (sama dengan urutan daftar artikel) */
 	public function getArticleNeighbors($articleId) {
