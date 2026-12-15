@@ -96,9 +96,21 @@
 							<i class="bi bi-chat-left-dots text-info"></i> Artikel dengan Komentar Belum Approval 
 							<span class="badge bg-info" id="pendingCommentsCount">0</span>
 						</h4>
+						<button id="reloadPendingComments" class="btn btn-outline-info btn-sm" style="display:none;" title="Muat ulang daftar artikel">
+							<i class="bi bi-arrow-clockwise"></i> Reload
+						</button>
 						<button id="togglePendingComments" class="btn btn-outline-info btn-sm">
 							<i class="bi bi-eye"></i> Tampilkan
 						</button>
+					</div>
+					<!-- PENCARIAN ARTIKEL PENDING (filter sisi klien, JS saja) -->
+					<div id="pendingCommentsSearchWrap" style="display:none;" class="mb-3">
+						<div class="input-group input-group-sm">
+							<span class="input-group-text"><i class="bi bi-search"></i></span>
+							<input type="text" id="pendingCommentsSearch" class="form-control" placeholder="Cari judul artikel di daftar ini..." autocomplete="off">
+							<button class="btn btn-outline-secondary" id="pendingCommentsSearchClear" type="button">Reset</button>
+						</div>
+						<small class="text-muted" id="pendingCommentsSearchInfo"></small>
 					</div>
 					<div id="pendingCommentsList" style="display: none;">
 						<p class="text-muted">Memuat...</p>
@@ -298,14 +310,37 @@
 			});
 
 			// === LOAD ARTIKEL DENGAN KOMENTAR PENDING ===
+			// Layout KARTU 2 KOLOM responsif (sama dengan "Judul Wiki Belum Dibuat"):
+			// spinner memuat, cache-buster, kartu col-12 col-md-6, filter pencarian klien.
+			function pcEscapeHtml(text) {
+				const div = document.createElement('div');
+				div.textContent = text == null ? '' : String(text);
+				return div.innerHTML;
+			}
+
+			function resetPendingCommentsFilter() {
+				$('#pendingCommentsSearch').val('');
+				$('#pendingCommentsSearchInfo').text('');
+				$('#pendingCommentsList .row > div').show();
+			}
+
 			function loadPendingCommentsArticles() {
+				// ANIMASI MEMUAT: spinner sebelum daftar tampil (sama dengan daftar judul)
+				$('#pendingCommentsList').html(`
+					<div class="text-center py-5 pc-loading">
+						<div class="spinner-border text-info" role="status" aria-hidden="true"></div>
+						<p class="mt-2 mb-0 text-muted">Memuat daftar artikel...</p>
+					</div>
+				`);
+				// CACHE-BUSTER: data selalu fresh, angka badge ikut benar setelah approval
+				const cacheBust = new Date().getTime();
 				$.ajax({
-					url: `${apiArticlesUrl}articles.php?token=${apiToken}&action=getArticlesWithPendingComments`,
+					url: `${apiArticlesUrl}articles.php?token=${apiToken}&action=getArticlesWithPendingComments&_=${cacheBust}`,
 					method: 'GET',
 					dataType: 'json',
 					xhrFields: { withCredentials: true },
 					success: res => {
-						const $list = $('#pendingCommentsList');
+						const $list = $('#pendingCommentsList').empty();
 						const total = res.total || 0;
 						
 						$('#pendingCommentsCount').text(total);
@@ -315,26 +350,30 @@
 							return;
 						}
 						
-						let html = '<ul class="list-group">';
+						// KARTU 2 KOLOM RESPONSIF (persis layout "Judul Wiki Belum Dibuat")
+						const $row = $('<div class="row g-3"></div>');
 						res.data.forEach(art => {
-							html += `
-								<li class="list-group-item d-flex justify-content-between align-items-center">
-									<div>
-										<strong>${art.title}</strong>
+							const title = pcEscapeHtml(art.title);
+							$row.append(`
+								<div class="col-12 col-md-6">
+									<div class="card h-100 shadow-sm">
+										<div class="card-body d-flex flex-column justify-content-center gap-2">
+											<strong class="title-multiline">${title}</strong>
+											<div class="d-flex flex-wrap gap-1 align-items-center">
+												<span class="badge bg-warning text-dark" title="Jumlah komentar menunggu approval">
+													<i class="bi bi-chat-left-dots"></i> ${art.pending_count} pending
+												</span>
+												<button class="btn btn-sm btn-info view-pending-comments-btn" data-id="${art.id}" title="Lihat komentar">
+													<i class="bi bi-eye"></i> Lihat
+												</button>
+											</div>
+										</div>
 									</div>
-									<div>
-										<span class="badge bg-warning text-dark me-2">
-											<i class="bi bi-chat-left-dots"></i> ${art.pending_count} pending
-										</span>
-										<button class="btn btn-sm btn-info view-pending-comments-btn" data-id="${art.id}" title="Lihat komentar">
-											<i class="bi bi-eye"></i>
-										</button>
-									</div>
-								</li>
-							`;
+								</div>
+							`);
 						});
-						html += '</ul>';
-						$list.html(html);
+						$list.append($row);
+						resetPendingCommentsFilter();
 					},
 					error: () => {
 						$('#pendingCommentsList').html('<p class="text-danger">Gagal memuat data.</p>');
@@ -342,20 +381,53 @@
 				});
 			}
 			
-			// Toggle show/hide pending comments list
+			// Toggle show/hide pending comments list (+ tampil/sembunyi Reload & pencarian,
+			// perilaku sama dengan toggle "Judul Wiki Belum Dibuat")
 			$('#togglePendingComments').on('click', function() {
 				const $list = $('#pendingCommentsList');
-				const $icon = $(this).find('i');
 				
 				if ($list.is(':visible')) {
 					$list.slideUp();
-					$icon.removeClass('bi-eye-slash').addClass('bi-eye');
-					$(this).html('<i class="bi bi-eye"></i> Tampilkan');
+					$(this).html('<i class="bi bi-eye"></i> Tampilkan').removeClass('btn-outline-secondary').addClass('btn-outline-info');
+					$('#pendingCommentsSearchWrap').slideUp(200);
+					$('#reloadPendingComments').hide();
+					resetPendingCommentsFilter();
 				} else {
+					$(this).html('<i class="bi bi-eye-slash"></i> Sembunyikan').removeClass('btn-outline-info').addClass('btn-outline-secondary');
 					$list.slideDown();
-					$icon.removeClass('bi-eye').addClass('bi-eye-slash');
-					$(this).html('<i class="bi bi-eye-slash"></i> Sembunyikan');
+					$('#pendingCommentsSearchWrap').slideDown(200);
+					$('#reloadPendingComments').show();
 				}
+			});
+
+			// Tombol reload daftar artikel pending (tampil saat daftar terbuka)
+			$(document).on('click', '#reloadPendingComments', function () {
+				const $btn = $(this);
+				$btn.prop('disabled', true).html('<i class="bi bi-arrow-clockwise"></i> Memuat...');
+				loadPendingCommentsArticles();
+				setTimeout(() => {
+					$btn.prop('disabled', false).html('<i class="bi bi-arrow-clockwise"></i> Reload');
+				}, 500);
+			});
+
+			// PENCARIAN ARTIKEL PENDING (filter sisi klien — cukup JS, tanpa API)
+			$(document).on('input', '#pendingCommentsSearch', function () {
+				const q = this.value.trim().toLowerCase();
+				const $cards = $('#pendingCommentsList .row > div');
+				if (!$cards.length) return;
+				let visible = 0;
+				$cards.each(function () {
+					const t = $(this).find('.title-multiline').text().toLowerCase();
+					const show = !q || t.indexOf(q) !== -1;
+					$(this).toggle(show);
+					if (show) visible++;
+				});
+				const total = $cards.length;
+				$('#pendingCommentsSearchInfo').text(q ? `Menampilkan ${visible} dari ${total} artikel` : '');
+			});
+
+			$(document).on('click', '#pendingCommentsSearchClear', function () {
+				resetPendingCommentsFilter();
 			});
 			
 			// View pending comments - open modal
