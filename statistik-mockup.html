@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ILUSTRASI — Statistik Grafis /articles (MOCKUP, data dummy)</title>
+<style>
+    :root {
+        --bg: #f4f6fb; --card: #ffffff; --ink: #1e293b; --muted: #64748b;
+        --blue: #0d6efd; --cyan: #0dcaf0; --amber: #f59e0b; --green: #16a34a;
+        --red: #dc3545; --border: #e2e8f0; --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--ink); padding: 24px; }
+    .banner { background: #fff7ed; border: 1px dashed #f59e0b; color: #92400e; padding: 10px 16px; border-radius: 10px; font-size: 0.9rem; margin-bottom: 20px; }
+    h1 { font-size: 1.35rem; margin-bottom: 4px; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 22px; }
+    h2 { font-size: 1.05rem; margin: 26px 0 12px; display: flex; align-items: center; gap: 8px; }
+    .grid { display: grid; gap: 14px; }
+
+    /* === 1. KARTU RINGKAS === */
+    .cards { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+    .kcard { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; position: relative; overflow: hidden; }
+    .kcard .num { font-size: 1.7rem; font-weight: 700; }
+    .kcard .lbl { color: var(--muted); font-size: 0.82rem; margin-top: 2px; }
+    .kcard .delta { font-size: 0.78rem; margin-top: 6px; }
+    .up { color: var(--green); } .down { color: var(--red); }
+    .kcard .strip { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; }
+    .spark { margin-top: 8px; display: block; }
+
+    /* === 2. PANEL GRAFIS === */
+    .charts { grid-template-columns: 2fr 1fr; }
+    @media (max-width: 900px) { .charts { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+    .panel .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+    .panel .head .t { font-weight: 600; font-size: 0.95rem; }
+    .tabs { display: flex; gap: 6px; }
+    .tab { border: 1px solid var(--border); background: #f8fafc; border-radius: 20px; padding: 3px 14px; font-size: 0.78rem; cursor: pointer; color: var(--muted); }
+    .tab.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .legend { display: flex; gap: 14px; font-size: 0.78rem; color: var(--muted); margin-top: 8px; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+    /* === 3. TABEL ARTIKEL + KOLOM STATISTIK === */
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; background: var(--card); border-radius: var(--radius); overflow: hidden; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); }
+    th.sortable { cursor: pointer; user-select: none; }
+    th.sortable:hover { color: var(--blue); }
+    tr:hover td { background: #f0f7ff; }
+    .pill { display: inline-flex; align-items: center; gap: 5px; border-radius: 20px; padding: 2px 10px; font-size: 0.76rem; font-weight: 600; }
+    .pill.views { background: #eff6ff; color: #1d4ed8; }
+    .pill.cmt { background: #ecfeff; color: #0e7490; }
+    .mini { height: 4px; border-radius: 4px; background: #e2e8f0; width: 90px; margin-top: 4px; overflow: hidden; }
+    .mini > i { display: block; height: 100%; background: var(--cyan); }
+
+    /* === 4. KOMENTAR PALING BANYAK DIBALAS === */
+    .threads { grid-template-columns: 1fr 1fr; }
+    @media (max-width: 900px) { .threads { grid-template-columns: 1fr; } }
+    .thread { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--border); }
+    .thread:last-child { border-bottom: 0; }
+    .rank { flex: 0 0 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; }
+    .r1 { background: #fef3c7; color: #92400e; } .r2 { background: #e2e8f0; color: #334155; } .r3 { background: #ffedd5; color: #9a3412; }
+    .rx { background: #f8fafc; color: var(--muted); }
+    .thread .who { font-weight: 600; font-size: 0.86rem; }
+    .thread .txt { color: var(--muted); font-size: 0.82rem; margin: 2px 0; }
+    .thread .art { font-size: 0.76rem; color: var(--blue); }
+    .bar { height: 6px; background: #e2e8f0; border-radius: 6px; margin-top: 6px; overflow: hidden; }
+    .bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--blue)); }
+
+    .note { background: #eef2ff; border: 1px solid #c7d2fe; color: #3730a3; border-radius: 10px; padding: 12px 16px; font-size: 0.84rem; margin-top: 26px; line-height: 1.6; }
+    .note b { color: #1e1b4b; }
+</style>
+</head>
+<body>
+
+<div class="banner"><b>ILUSTRASI / MOCKUP</b> — data semua DUMMY. Ini untuk diskusi: bagian mana yang diinginkan, diubah, atau dibuang. Tidak mengubah halaman /articles asli.</div>
+
+<h1>📊 Statistik Halaman Articles — Ilustrasi Desain</h1>
+<p class="sub">Bagian 1 &amp; 2 = statistik keseluruhan (atas halaman) &nbsp;•&nbsp; Bagian 3 = statistik di tiap judul (tabel) &nbsp;•&nbsp; Bagian 4 = komentar paling banyak dibalas</p>
+
+<!-- ============ 1. KARTU RINGKAS ============ -->
+<h2>1️⃣ Kartu ringkas (atas halaman)</h2>
+<div class="grid cards">
+    <div class="kcard"><div class="strip" style="background:var(--blue)"></div>
+        <div class="num">128</div><div class="lbl">Total Artikel</div>
+        <div class="delta up">▲ 4 minggu ini</div>
+    </div>
+    <div class="kcard"><div class="strip" style="background:var(--cyan)"></div>
+        <div class="num">12.480</div><div class="lbl">Total Kunjungan</div>
+        <div class="delta up">▲ 8% vs periode lalu</div>
+        <svg class="spark" width="150" height="26"><polyline points="0,20 15,18 30,22 45,14 60,16 75,10 90,12 105,6 120,9 135,3 150,5" fill="none" stroke="#0dcaf0" stroke-width="2"/></svg>
+    </div>
+    <div class="kcard"><div class="strip" style="background:var(--green)"></div>
+        <div class="num">342</div><div class="lbl">Komentar Disetujui</div>
+        <div class="delta up">▲ 21 minggu ini</div>
+    </div>
+    <div class="kcard"><div class="strip" style="background:var(--amber)"></div>
+        <div class="num">9</div><div class="lbl">Menunggu Approval</div>
+        <div class="delta down">▼ 3 dari kemarin</div>
+    </div>
+</div>
+
+<!-- ============ 2. GRAFIS DINAMIS ============ -->
+<h2>2️⃣ Grafis dinamis (klik tab 7/30/90 hari — data berganti)</h2>
+<div class="grid charts">
+    <div class="panel">
+        <div class="head">
+            <span class="t">📈 Kunjungan &amp; Komentar</span>
+            <div class="tabs" id="tabs">
+                <button class="tab" data-r="7">7 hari</button>
+                <button class="tab active" data-r="30">30 hari</button>
+                <button class="tab" data-r="90">90 hari</button>
+            </div>
+        </div>
+        <svg id="chart" width="100%" height="200" viewBox="0 0 600 200" preserveAspectRatio="none"></svg>
+        <div class="legend">
+            <span><i class="dot" style="background:var(--blue)"></i>Kunjungan</span>
+            <span><i class="dot" style="background:var(--amber)"></i>Komentar masuk</span>
+        </div>
+        <div class="note" style="margin-top:12px"><b>Catatan diskusi:</b> grafik tren per-hari butuh <b>pencatatan baru</b> (tabel log kunjungan harian), karena saat ini DB hanya menyimpan <b>total views</b> tanpa histori. Alternatif tanpa skema baru: grafik <i>distribusi</i> (per artikel, per status) seperti panel kanan.</div>
+    </div>
+    <div class="panel">
+        <div class="head"><span class="t">🏆 5 Artikel Terpopuler</span></div>
+        <svg width="100%" height="180" viewBox="0 0 260 180">
+            <g font-size="11" fill="#64748b">
+                <text x="0" y="18">CRM Mobile Web</text><rect x="118" y="8" width="130" height="14" rx="7" fill="#0d6efd" opacity=".9"/><text x="252" y="19" text-anchor="end" fill="#fff" font-weight="bold">3.2k</text>
+                <text x="0" y="48">E-Retail AI</text><rect x="118" y="38" width="95" height="14" rx="7" fill="#0d6efd" opacity=".75"/><text x="217" y="49" text-anchor="end" fill="#fff" font-weight="bold">2.3k</text>
+                <text x="0" y="78">Wiki Konteks</text><rect x="118" y="68" width="70" height="14" rx="7" fill="#0d6efd" opacity=".6"/><text x="192" y="79" text-anchor="end" fill="#fff" font-weight="bold">1.7k</text>
+                <text x="0" y="108">MPC01 Panduan</text><rect x="118" y="98" width="48" height="14" rx="7" fill="#0d6efd" opacity=".45"/><text x="170" y="109" text-anchor="end" fill="#fff" font-weight="bold">1.2k</text>
+                <text x="0" y="138">SQLite Tips</text><rect x="118" y="128" width="30" height="14" rx="7" fill="#0d6efd" opacity=".35"/><text x="152" y="139" text-anchor="end" fill="#fff" font-weight="bold">0.7k</text>
+            </g>
+        </svg>
+        <div class="head" style="margin-top:6px"><span class="t">💬 Status Komentar</span></div>
+        <svg width="100%" height="120" viewBox="0 0 260 120">
+            <circle cx="60" cy="60" r="40" fill="none" stroke="#e2e8f0" stroke-width="16"/>
+            <circle cx="60" cy="60" r="40" fill="none" stroke="#16a34a" stroke-width="16" stroke-dasharray="196 251" transform="rotate(-90 60 60)"/>
+            <text x="60" y="58" text-anchor="middle" font-size="15" font-weight="bold" fill="#1e293b">78%</text>
+            <text x="60" y="74" text-anchor="middle" font-size="9" fill="#64748b">approved</text>
+            <g font-size="11" fill="#334155">
+                <rect x="130" y="42" width="12" height="12" rx="3" fill="#16a34a"/><text x="148" y="52">Disetujui 342</text>
+                <rect x="130" y="64" width="12" height="12" rx="3" fill="#e2e8f0"/><text x="148" y="74">Pending 96</text>
+            </g>
+        </svg>
+    </div>
+</div>
+
+<!-- ============ 3. TABEL ARTIKEL + STATISTIK PER JUDUL ============ -->
+<h2>3️⃣ Statistik di tiap judul (kolom baru di tabel artikel — bisa diklik untuk sort)</h2>
+<div class="panel" style="padding:0; overflow-x:auto">
+<table>
+    <thead><tr>
+        <th style="width:34%">Judul</th>
+        <th>Status</th>
+        <th class="sortable">👁 Kunjungan ▾</th>
+        <th class="sortable">💬 Komentar ▾</th>
+        <th>Menunggu Approval</th>
+    </tr></thead>
+    <tbody>
+        <tr><td><b>CRM Mobile Web &amp; Desktop</b></td><td><span class="pill" style="background:#dcfce7;color:#166534">Publish</span></td>
+            <td><span class="pill views">👁 3.204</span><div class="mini"><i style="width:100%"></i></div></td>
+            <td><span class="pill cmt">💬 48</span><div class="mini"><i style="width:100%"></i></div></td>
+            <td>—</td></tr>
+        <tr><td><b>Panduan Database MySQL 8</b></td><td><span class="pill" style="background:#dcfce7;color:#166534">Publish</span></td>
+            <td><span class="pill views">👁 2.310</span><div class="mini"><i style="width:72%"></i></div></td>
+            <td><span class="pill cmt">💬 31</span><div class="mini"><i style="width:64%"></i></div></td>
+            <td><span class="pill" style="background:#fef3c7;color:#92400e">2 pending</span></td></tr>
+        <tr><td><b>Arsitektur Sistem Berbasis Wiki</b></td><td><span class="pill" style="background:#dcfce7;color:#166534">Publish</span></td>
+            <td><span class="pill views">👁 1.744</span><div class="mini"><i style="width:54%"></i></div></td>
+            <td><span class="pill cmt">💬 27</span><div class="mini"><i style="width:56%"></i></div></td>
+            <td>—</td></tr>
+        <tr><td><b>Optimasi SQLite untuk Web</b></td><td><span class="pill" style="background:#e0e7ff;color:#3730a3">Draft</span></td>
+            <td><span class="pill views">👁 412</span><div class="mini"><i style="width:13%"></i></div></td>
+            <td><span class="pill cmt">💬 3</span><div class="mini"><i style="width:6%"></i></div></td>
+            <td><span class="pill" style="background:#fef3c7;color:#92400e">1 pending</span></td></tr>
+    </tbody>
+</table>
+</div>
+
+<!-- ============ 4. KOMENTAR PALING BANYAK DIBALAS ============ -->
+<h2>4️⃣ Komentar paling banyak dibalas (widget — hitung dari parent_id)</h2>
+<div class="grid threads">
+    <div class="panel">
+        <div class="head"><span class="t">🔥 Top Thread (7 hari)</span><div class="tabs"><button class="tab active">7</button><button class="tab">30</button><button class="tab">90</button></div></div>
+        <div class="thread"><div class="rank r1">1</div><div style="flex:1">
+            <div class="who">Budi Santoso</div>
+            <div class="txt">"Saya suka bagian relasi data CRM, boleh bahas index juga?"</div>
+            <div class="art">📄 CRM Mobile Web &amp; Desktop</div>
+            <div class="bar"><i style="width:100%"></i></div>
+            <div class="delta up" style="font-size:0.76rem">💬 14 balasan</div>
+        </div></div>
+        <div class="thread"><div class="rank r2">2</div><div style="flex:1">
+            <div class="who">Siti Aminah</div>
+            <div class="txt">"Kapan tutorial migrasi SQLite ke MySQL 8?"</div>
+            <div class="art">📄 Panduan Database MySQL 8</div>
+            <div class="bar"><i style="width:64%"></i></div>
+            <div class="delta up" style="font-size:0.76rem">💬 9 balasan</div>
+        </div></div>
+        <div class="thread"><div class="rank r3">3</div><div style="flex:1">
+            <div class="who">Agus Prasetyo</div>
+            <div class="txt">"Diagram ERM-nya keren, bahas normalisasi dong"</div>
+            <div class="art">📄 Arsitektur Sistem Berbasis Wiki</div>
+            <div class="bar"><i style="width:43%"></i></div>
+            <div class="delta up" style="font-size:0.76rem">💬 6 balasan</div>
+        </div></div>
+    </div>
+    <div class="panel">
+        <div class="head"><span class="t">💡 Varian tampilan lain (pilih salah satu)</span></div>
+        <div class="thread"><div class="rank rx">A</div><div style="flex:1">
+            <div class="who">Kolom kecil di tabel artikel</div>
+            <div class="txt">Tambah kolom "↩ balasan terbanyak" kecil di tabel (Bagian 3) — paling ringkas, tanpa widget terpisah.</div>
+        </div></div>
+        <div class="thread"><div class="rank rx">B</div><div style="flex:1">
+            <div class="who">Widget Top Thread (yang ini)</div>
+            <div class="txt">Panel terpisah di bawah/samping — detail (nama, potongan komentar, artikel, jumlah balasan).</div>
+        </div></div>
+        <div class="thread"><div class="rank rx">C</div><div style="flex:1">
+            <div class="who">Badge di modal komentar</div>
+            <div class="txt">Saat membuka komentar artikel, komentar yang paling banyak dibalas diberi badge 🔥 "paling ramai".</div>
+        </div></div>
+    </div>
+</div>
+
+<div class="note">
+    <b>Poin diskusi untuk Anda:</b><br>
+    1️⃣ &nbsp;Bagian mana yang diinginkan? (1 kartu ringkas / 2 grafis / 3 kolom tabel / 4 top thread — bisa selektif)<br>
+    2️⃣ &nbsp;Grafik tren per-hari butuh <b>tabel log kunjungan baru</b> (ringan, 1 insert per kunjungan). Setuju dibuat, atau cukup grafik distribusi tanpa skema baru?<br>
+    3️⃣ &nbsp;Varian "komentar paling banyak dibalas": <b>A</b> kolom tabel, <b>B</b> widget terpisah (ilustrasi kiri), atau <b>C</b> badge di modal komentar?<br>
+    4️⃣ &nbsp;Teknologi grafis: <b>SVG/CSS murni</b> (tanpa dependensi, offline-safe — seperti ilustrasi ini) atau <b>Chart.js</b> (lebih interaktif, butuh CDN/aset offline)?
+</div>
+
+<script>
+    // Demo "dinamis": tab 7/30/90 hari mengganti data grafik (dummy)
+    const RANGES = {
+        7:  { v: [30,45,28,60,52,70,64], c: [1,3,0,2,4,1,3] },
+        30: { v: [12,18,15,25,20,32,28,40,35,48,44,60,55,70,64], c: [0,1,2,1,0,3,2,4,1,2,5,3,4,2,6] },
+        90: { v: [5,8,7,12,10,15,13,20,18,25,22,30,28,35,32], c: [0,1,0,2,1,3,2,4,2,5,3,6,4,7,5] }
+    };
+    const W = 600, H = 200, PAD = 10;
+    function draw(r) {
+        const d = RANGES[r], n = d.v.length, max = Math.max(...d.v) * 1.15;
+        const stepX = (W - PAD * 2) / (n - 1);
+        const pt = (arr) => arr.map((y, i) => (PAD + i * stepX) + ',' + (H - PAD - (y / max) * (H - PAD * 2))).join(' ');
+        const svg = document.getElementById('chart');
+        svg.innerHTML =
+            '<polygon points="' + PAD + ',' + (H - PAD) + ' ' + pt(d.v) + ' ' + (W - PAD) + ',' + (H - PAD) + '" fill="rgba(13,110,253,.12)"/>' +
+            '<polyline points="' + pt(d.v) + '" fill="none" stroke="#0d6efd" stroke-width="2.5"/>' +
+            '<polyline points="' + pt(d.c) + '" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5 4"/>';
+    }
+    draw(30);
+    document.querySelectorAll('#tabs .tab').forEach(b => b.addEventListener('click', () => {
+        document.querySelectorAll('#tabs .tab').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        draw(+b.dataset.r);
+    }));
+</script>
+</body>
+</html>
