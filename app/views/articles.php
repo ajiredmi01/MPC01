@@ -260,6 +260,16 @@ class ArticleView {
 									</span>
 								</div>
 								<hr>
+								<!-- AKSI MASSAL: Tandai Semua + Terima (approve semua yang ditandai) -->
+								<div class="d-flex flex-wrap align-items-center gap-2 mb-3" id="commentsBulkBar">
+									<button type="button" class="btn btn-sm btn-outline-secondary" id="btnMarkAllComments">
+										<i class="bi bi-check2-square"></i> Tandai Semua
+									</button>
+									<button type="button" class="btn btn-sm btn-success" id="btnApproveMarked" disabled>
+										<i class="bi bi-check-all"></i> Terima
+									</button>
+									<small class="text-muted" id="commentsMarkInfo"></small>
+								</div>
 								<div id="commentsList">
 									<p class="text-muted text-center">Memuat komentar...</p>
 								</div>
