@@ -1395,3 +1395,73 @@ body.md-syntax-off .md-hl-wrap.md-hl-on > textarea.markdown-textarea { color: in
 .comment-link-preview:empty {
 	display: none !important;
 }
+
+/* ============================================================
+   EDITOR KOMENTAR KAYA (ala test3.html): toolbar B/I/U/Link + blok aktif
+   ============================================================ */
+.comment-rich-toolbar {
+	display: flex;
+	gap: 4px;
+	align-items: center;
+	padding: 4px;
+	background: #fff;
+	border: 1px solid #dee2e6;
+	border-bottom: 0;
+	border-radius: 6px 6px 0 0;
+}
+.comment-rich-btn {
+	padding: 4px 12px;
+	border: 1px solid #ccc;
+	background: #fff;
+	border-radius: 4px;
+	cursor: pointer;
+	font-size: .85rem;
+	line-height: 1.4;
+	color: #212529;
+}
+.comment-rich-btn:hover {
+	background: #eee;
+}
+.comment-rich-btn-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+}
+.comment-rich-editor {
+	min-height: 110px;
+	max-height: 320px;
+	overflow-y: auto;
+	padding: 12px;
+	background: #fff;
+	border: 1px solid #dee2e6;
+	border-radius: 0 0 6px 6px;
+	outline: none;
+	line-height: 1.8;
+	font-size: .95rem;
+	cursor: text;
+}
+.comment-rich-editor:focus {
+	border-color: #86b7fe;
+	box-shadow: 0 0 0 .25rem rgba(13, 110, 253, .12);
+}
+.comment-rich-editor > * {
+	padding: 4px 6px;
+	margin: 0 0 6px;
+	border-radius: 4px;
+	border-bottom: 1px solid #f1f3f5;
+}
+.comment-rich-editor > *:last-child {
+	margin-bottom: 0;
+}
+.comment-rich-editor > *.comment-active-block {
+	background: #eaf3ff;
+	border-left: 3px solid #2684ff;
+}
+.comment-rich-editor a {
+	color: #0d6efd;
+}
+.comment-rich-editor:empty::before {
+	content: attr(data-placeholder);
+	color: #adb5bd;
+	pointer-events: none;
+}

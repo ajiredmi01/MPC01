@@ -1008,9 +1008,65 @@ class ArticleService {
 			INSERT INTO comments (article_id, parent_id, name, email, content, is_approved, date_add)
 			VALUES (?, ?, ?, ?, ?, 0, datetime('now', 'localtime'))
 		");
-		$stmt->execute([$articleId, $parentId, htmlspecialchars($name), htmlspecialchars($email), htmlspecialchars($content)]);
+		// Konten komentar kini HTML kaya (editor B/I/U/Link) — disanitasi whitelist sebelum disimpan.
+		$stmt->execute([$articleId, $parentId, htmlspecialchars($name), htmlspecialchars($email), self::sanitizeCommentHtml($content)]);
 		
 		return ['success' => true];
+	}
+
+	/**
+	 * Sanitasi HTML komentar (whitelist tag + atribut aman).
+	 * Editor komentar kaya (B/I/U/Link + link card artikel) mengirim HTML;
+	 * semua tag/atribut lain (termasuk event handler & javascript:) dibuang.
+	 */
+	public static function sanitizeCommentHtml($html) {
+		$html = (string)$html;
+		$allowed = '<b><strong><i><em><u><a><br><p><div><span><img>';
+		$html = strip_tags($html, $allowed);
+		if ($html === '' || !class_exists('DOMDocument')) {
+			// Fallback tanpa DOMDocument: buang atribut berbahaya via regex
+			$html = preg_replace('/\son[a-z]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html);
+			$html = preg_replace('/\s(href|src)\s*=\s*("|\')\s*(javascript|data(?!:image\/))[^"\']*\2/i', '', $html);
+			return $html;
+		}
+		$doc = new DOMDocument();
+		libxml_use_internal_errors(true);
+		$doc->loadHTML('<?xml encoding="utf-8"?><body><div id="__comment_wrap">' . $html . '</div></body>');
+		libxml_clear_errors();
+		$wrap = $doc->getElementById('__comment_wrap');
+		if (!$wrap) return $html;
+
+		$tagAttrs = [
+			'a'   => ['href', 'target', 'rel', 'class'],
+			'img' => ['src', 'alt', 'class', 'loading', 'width', 'height'],
+		];
+		$commonAttrs = ['class'];
+
+		foreach (iterator_to_array($wrap->getElementsByTagName('*')) as $el) {
+			$tag = strtolower($el->tagName);
+			$allow = array_merge($commonAttrs, $tagAttrs[$tag] ?? []);
+			foreach (iterator_to_array($el->attributes) as $attr) {
+				$name = strtolower($attr->nodeName);
+				$value = $attr->nodeValue;
+				$keep = in_array($name, $allow, true) && strpos($name, 'on') !== 0;
+				if ($keep && ($name === 'href' || $name === 'src')) {
+					$v = trim($value);
+					$ok = preg_match('/^(https?:\/\/|\/|#|mailto:)/i', $v)
+						|| ($name === 'src' && preg_match('/^data:image\//i', $v));
+					if (!$ok) $keep = false;
+				}
+				if ($keep && $name === 'target') {
+					$el->setAttribute('rel', 'noopener');
+				}
+				if (!$keep) $el->removeAttribute($attr->nodeName);
+			}
+		}
+
+		$out = '';
+		foreach (iterator_to_array($wrap->childNodes) as $child) {
+			$out .= $doc->saveHTML($child);
+		}
+		return trim($out);
 	}
 
 	/**
