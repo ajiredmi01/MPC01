@@ -10,6 +10,23 @@ $query = $this->query ?? '';
 // Get API token - untuk halaman publik, selalu gunakan PUBLIC_API_TOKEN (didefinisikan di config/config.php)
 $apiToken = PUBLIC_API_TOKEN;
 
+// ------------------------------------------------------------------
+// GENERATOR KOMENTAR: KHUSUS DEVELOPMENT (server-side gate)
+// Tombol "acak semua input" hanya dirender bila ada SESI LOGIN dari
+// akun yang dipilih admin web (allowlist, termasuk admin).
+// Daftar akun: config/comment_generator_allowlist.php
+// ------------------------------------------------------------------
+$commentGenAllowlist = @include APP_PATH . '/config/comment_generator_allowlist.php';
+if (!is_array($commentGenAllowlist) || !$commentGenAllowlist) {
+    // Fallback aman bila file allowlist hilang/tidak valid: hanya admin web
+    $commentGenAllowlist = ['admin@mpc1.local'];
+}
+$commentGenAllowlist = array_map(function ($e) { return strtolower(trim((string)$e)); }, $commentGenAllowlist);
+$commentGenEmail = isset($_SESSION['_user']['user_email']) ? strtolower(trim((string)$_SESSION['_user']['user_email'])) : '';
+$canUseCommentGenerator = !empty($_SESSION['_user']['logged_in'])
+    && $commentGenEmail !== ''
+    && in_array($commentGenEmail, $commentGenAllowlist, true);
+
 // RENDER MARKDOWN PAKAI PHP (Parsedown)
 require_once APP_PATH . '/app/lib/Parsedown.php'; // v1.7.4
 $parsedown = new Parsedown();
@@ -116,7 +133,9 @@ $htmlContent = str_replace('<a ', '<a class="text-primary fw-medium" ', $htmlCon
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/contrib/auto-render.min.js"></script>
     <!-- Upgrade link gambar tanpa ekstensi (mis. images.openai.com, unsplash) menjadi <img> -->
     <script defer src="<?= ASSETS_URL ?>js/md-image-link.js?v=<?= time() ?>"></script>
+    <?php if (!empty($canUseCommentGenerator)): // generator komentar: hanya akun allowlist (development) ?>
     <script defer src="<?= ASSETS_URL ?>js/comment-generator.js?v=<?= time() ?>"></script>
+    <?php endif; ?>
     <script>
         document.addEventListener("DOMContentLoaded", function () {
             var target = document.querySelector(".article-content");
@@ -227,7 +246,7 @@ $htmlContent = str_replace('<a ', '<a class="text-primary fw-medium" ', $htmlCon
 
                     <!-- COMMENT FORM -->
                     <?php if ($article['allow_comments'] == 1): ?>
-                        <form id="commentForm" class="mt-5">
+                        <form id="commentForm" class="mt-5" data-cgen="<?= !empty($canUseCommentGenerator) ? '1' : '0' ?>">
                             <input type="hidden" id="commentParentId" name="parent_id" value="">
                             <h5 class="fw-bold mb-3" id="commentFormTitle">Tulis Komentar</h5>
                             <div id="replyingTo" class="alert alert-info mb-3" style="display:none;">
@@ -249,9 +268,11 @@ $htmlContent = str_replace('<a ', '<a class="text-primary fw-medium" ', $htmlCon
                             <button type="submit" class="btn btn-primary">
                                 <i class="bi bi-send"></i> <span id="submitBtnText">Kirim Komentar</span>
                             </button>
-                            <button type="button" id="btnGenComment" class="btn btn-outline-success ms-2" title="Mengisi nama, email, dan komentar secara acak dan relevan dengan artikel">
+                            <?php if (!empty($canUseCommentGenerator)): // DEV ONLY: sesi login akun allowlist ?>
+                            <button type="button" id="btnGenComment" class="btn btn-outline-success ms-2" title="DEV ONLY — Mengisi nama, email, dan komentar secara acak dan relevan dengan artikel">
                                 <i class="bi bi-dice-5"></i> Klik tombol untuk mengacak semua input
                             </button>
+                            <?php endif; ?>
                             <div id="commentMessage" class="alert mt-3" style="display:none;"></div>
                         </form>
                     <?php else: ?>
