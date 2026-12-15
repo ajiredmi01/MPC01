@@ -1450,8 +1450,11 @@ $(document).ready(function () {
 	});
 
 	// [Tandai Semua] → centang semua checkbox komentar
+	// [Tandai Semua] TOGGLE: klik 1x → centang semua; klik lagi → uncheck semua
 	$(document).on('click', '#btnMarkAllComments', function () {
-		$('#commentsList .comment-mark').prop('checked', true);
+		const $boxes = $('#commentsList .comment-mark');
+		const allChecked = $boxes.length > 0 && $boxes.filter(':checked').length === $boxes.length;
+		$boxes.prop('checked', !allChecked);
 		updateApproveMarkedState();
 	});
 
@@ -1516,14 +1519,19 @@ $(document).ready(function () {
 }); // EO document.ready ------------------------
 
 // === HELPER AKSI MASSAL KOMENTAR ===
-// Update status tombol [Terima] + teks info (aktif hanya jika ada yang ditandai)
+// Update status tombol [Terima] + teks info (aktif hanya jika ada yang ditandai).
+// Label [Tandai Semua] juga mengikuti keadaan: semua tercentang → "Batal Tandai"
 function updateApproveMarkedState() {
-	const total = $('#commentsList .comment-mark:checked').length;
+	const $boxes = $('#commentsList .comment-mark');
+	const total = $boxes.filter(':checked').length;
 	$('#btnApproveMarked').prop('disabled', total === 0);
 	$('#commentsMarkInfo').text(total > 0 ? `${total} komentar ditandai` : '');
+	$('#btnMarkAllComments').html(total > 0 && total === $boxes.length
+		? '<i class="bi bi-square"></i> Batal Tandai'
+		: '<i class="bi bi-check2-square"></i> Tandai Semua');
 }
 
-// Reset semua tanda (uncheck + matikan [Terima] + hapus info)
+// Reset semua tanda (uncheck + matikan [Terima] + hapus info + label tombol kembali)
 function resetCommentsMarking() {
 	$('#commentsList .comment-mark').prop('checked', false);
 	$('#btnApproveMarked').prop('disabled', true).html('<i class="bi bi-check-all"></i> Terima');
