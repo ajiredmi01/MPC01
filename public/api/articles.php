@@ -59,7 +59,7 @@ $ngen   = $input['ngen'];
 
 // -------------------------------------------------------
 
-$allowedActions = ['getAll', 'searchByTitle', 'detail', 'getByIds', 'edit', 'generate', 'delete', 'resetx', 'create', 'getOwner', 'setOwner', 'removeOwner', 'getHashtagSuggestions', 'getEmptyTitles','publish', 'unpublish', 'deleteEmptyTitle', 'findWikiContext', 'replaceWikiContext', 'getRelatedArticles', 'uploadImage', 'replika', 'getComments', 'addComment', 'getCommentCount', 'getCommentsWithReplies', 'approveComment', 'approveCommentsBulk', 'rejectCommentsBulk', 'deleteComment', 'getArticlesWithPendingComments', 'getVisitTrend', 'getTopCommentThreads', 'getGrowthStats', 'logArticleAction', 'getArticleVotes', 'voteArticle', 'resolveArticleLinks'];
+$allowedActions = ['getAll', 'searchByTitle', 'detail', 'getByIds', 'edit', 'generate', 'delete', 'resetx', 'create', 'getOwner', 'setOwner', 'removeOwner', 'getHashtagSuggestions', 'getEmptyTitles','publish', 'unpublish', 'deleteEmptyTitle', 'findWikiContext', 'replaceWikiContext', 'getRelatedArticles', 'uploadImage', 'replika', 'getComments', 'addComment', 'getCommentCount', 'getCommentsWithReplies', 'approveComment', 'approveCommentsBulk', 'rejectCommentsBulk', 'deleteComment', 'getArticlesWithPendingComments', 'getVisitTrend', 'getTopCommentThreads', 'getGrowthStats', 'getGrowthTrend', 'logArticleAction', 'getArticleVotes', 'voteArticle', 'resolveArticleLinks'];
 if (!in_array($action, $allowedActions)) {
 	http_response_code(400);
 	echo json_encode(['error' => 'Invalid action']);
@@ -1170,6 +1170,22 @@ switch ($action) {
 		}
 		break;
 
+	case 'getGrowthTrend':
+		// GET: http://localhost:8897/api/articles.php?action=getGrowthTrend&days=30&token=...
+		// Grafik pertumbuhan per hari: artikel baru, komentar, komentator unik, internal link baru
+		try {
+			$days = (int)($_GET['days'] ?? 30);
+			echo json_encode([
+				'success' => true,
+				'days' => max(1, min(365, $days)),
+				'data' => $service->getGrowthTrend($days)
+			]);
+		} catch (Exception $e) {
+			http_response_code(500);
+			echo json_encode(['error' => 'Gagal memuat grafik pertumbuhan: ' . $e->getMessage()]);
+		}
+		break;
+
 	case 'getGrowthStats':
 		// http://localhost:8897/api/articles.php?action=getGrowthStats&token=...
 		// SEMUA panel statistik perkembangan dalam 1 panggilan (hemat beban request DB)
@@ -1215,7 +1231,8 @@ switch ($action) {
 				'top_actions' => $service->getTopActionArticles(10),
 				'vote_ranking' => $service->getVoteSummary(200),
 				'authors' => $authors,
-				'active_commenters' => $service->getActiveCommenters(10)
+				'active_commenters' => $service->getActiveCommenters(10),
+				'top_referenced' => $service->getTopReferenced(10)
 			]);
 		} catch (Exception $e) {
 			http_response_code(500);

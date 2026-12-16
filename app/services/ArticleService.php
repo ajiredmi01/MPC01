@@ -442,6 +442,93 @@ class ArticleService {
 	}
 
 	/**
+	 * GRAFIK PERTUMBUHAN per hari: judul artikel baru, komentar, komentator unik,
+	 * dan internal link baru ([[Judul::token]] di konten artikel yang dibuat hari itu).
+	 * Return: [['date'=>'Y-m-d','articles'=>n,'comments'=>n,'commenters'=>n,'links'=>n], ...]
+	 */
+	public function getGrowthTrend($days = 30) {
+		$days = max(1, min(365, (int)$days));
+		$cutoff = date('Y-m-d 00:00:00', strtotime('-' . ($days - 1) . ' days'));
+
+		// Artikel baru per hari
+		$stmt = $this->pdo->prepare("SELECT date(date_add) AS d, COUNT(*) AS c FROM articles WHERE date_add >= ? GROUP BY date(date_add)");
+		$stmt->execute([$cutoff]);
+		$artMap = [];
+		foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) { $artMap[$r['d']] = (int)$r['c']; }
+
+		// Komentar + komentator unik (email berbeda) per hari
+		$stmt = $this->pdo->prepare("SELECT date(date_add) AS d, COUNT(*) AS c, COUNT(DISTINCT email) AS u FROM comments WHERE date_add >= ? GROUP BY date(date_add)");
+		$stmt->execute([$cutoff]);
+		$comMap = []; $uniMap = [];
+		foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+			$comMap[$r['d']] = (int)$r['c'];
+			$uniMap[$r['d']] = (int)$r['u'];
+		}
+
+		// Internal link [[Judul::token]] per hari (dikelompokkan ke tanggal pembuatan artikel)
+		$stmt = $this->pdo->prepare("SELECT id, title, content, date(date_add) AS d FROM articles WHERE date_add >= ?");
+		$stmt->execute([$cutoff]);
+		$linkMap = [];
+		foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $a) {
+			$n = preg_match_all('/\[\[[^\]\r\n]+::[^\]\r\n]+\]\]/', (string)$a['content']);
+			if ($n > 0) { $linkMap[$a['d']] = ($linkMap[$a['d']] ?? 0) + $n; }
+		}
+
+		// Isi deret hari lengkap (hari tanpa aktivitas = 0) supaya grafik kontinu
+		$series = [];
+		for ($i = $days - 1; $i >= 0; $i--) {
+			$d = date('Y-m-d', strtotime("-$i days"));
+			$series[] = [
+				'date' => $d,
+				'articles' => isset($artMap[$d]) ? $artMap[$d] : 0,
+				'comments' => isset($comMap[$d]) ? $comMap[$d] : 0,
+				'commenters' => isset($uniMap[$d]) ? $uniMap[$d] : 0,
+				'links' => isset($linkMap[$d]) ? $linkMap[$d] : 0,
+			];
+		}
+		return $series;
+	}
+
+	/**
+	 * Artikel yang PALING BANYAK direferensikan dari internal link [[Judul::token]]
+	 * di konten artikel lain. Return: [['title','article_id','is_publish','ref_count'], ...]
+	 */
+	public function getTopReferenced($limit = 10) {
+		$limit = max(1, min(50, (int)$limit));
+		$rows = $this->pdo->query("SELECT title, content FROM articles")->fetchAll(PDO::FETCH_ASSOC);
+		$counts = []; // judul target => jumlah referensi
+		foreach ($rows as $a) {
+			$sourceTitle = trim((string)$a['title']);
+			preg_match_all('/\[\[([^\]\r\n]+)::[^\]\r\n]+\]\]/', (string)$a['content'], $m);
+			foreach ($m[1] as $raw) {
+				$target = trim($raw);
+				if ($target === '' || $target === $sourceTitle) continue; // abaikan link ke diri sendiri
+				$counts[$target] = ($counts[$target] ?? 0) + 1;
+			}
+		}
+		arsort($counts);
+		$top = array_slice($counts, 0, $limit, true);
+		if (!$top) return [];
+		// Resolusi judul target ke artikel (id + status publish) untuk link di UI
+		$in = implode(',', array_fill(0, count($top), '?'));
+		$stmt = $this->pdo->prepare("SELECT id, title, is_publish FROM articles WHERE title IN ($in)");
+		$stmt->execute(array_keys($top));
+		$byTitle = [];
+		foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) { $byTitle[$r['title']] = $r; }
+		$out = [];
+		foreach ($top as $title => $cnt) {
+			$art = isset($byTitle[$title]) ? $byTitle[$title] : null;
+			$out[] = [
+				'title' => $title,
+				'article_id' => $art ? (int)$art['id'] : null,
+				'is_publish' => $art ? (int)$art['is_publish'] : null,
+				'ref_count' => (int)$cnt,
+			];
+		}
+		return $out;
+	}
+
+	/**
 	 * Komentar yang paling banyak dibalas (Top Thread) — hitung dari parent_id.
 	 * $days > 0: hanya balasan dalam N hari terakhir yang dihitung.
 	 * Return: [['id','name','content','article_id','article_title','reply_count'], ...]
