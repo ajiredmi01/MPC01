@@ -5,6 +5,15 @@
 // - Simpan lanjut edit  : setelah simpan artikel, modal tetap terbuka untuk lanjut mengedit
 // Disimpan di localStorage (mdV2, mdV3, mdFontSize, mdSaveContinue) dan dibaca ulang oleh
 // markdown-editor.js / articles.js saat modal editor dibuka.
+
+// === GENERATOR KOMENTAR (DEV ONLY): seksi pengaturan hanya untuk akun allowlist ===
+$prefGenAllowlist = @include APP_PATH . '/config/comment_generator_allowlist.php';
+if (!is_array($prefGenAllowlist) || !$prefGenAllowlist) {
+    $prefGenAllowlist = ['admin@mpc1.local']; // fallback sama dengan article_view.php
+}
+$prefGenAllowlist = array_map(function ($e) { return strtolower(trim((string)$e)); }, $prefGenAllowlist);
+$prefGenEmail = strtolower(trim((string)($_SESSION['_user']['user_email'] ?? '')));
+$canManageGenerator = $prefGenEmail !== '' && in_array($prefGenEmail, $prefGenAllowlist, true);
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -97,6 +106,26 @@ Paragraf contoh untuk menilai kenyamanan ukuran huruf pada kolom editor markdown
                             lama (modal ditutup setelah simpan).
                         </div>
 
+<?php if (!empty($canManageGenerator)): ?>
+                        <hr>
+
+                        <!-- === GENERATOR KOMENTAR (DEV ONLY): ALLOWLIST AKUN === -->
+                        <h6 class="mb-1"><i class="bi bi-dice-5 text-success"></i> Generator Komentar <span class="badge bg-warning text-dark">DEV ONLY</span></h6>
+                        <div class="text-muted small mb-2">
+                            Tombol <em>“Klik tombol untuk mengacak semua input”</em> di form komentar halaman publik hanya
+                            tampil untuk akun yang terdaftar di daftar berikut. Akun tanpa login tidak pernah mendapat tombol generator.
+                            Sumber: <code>config/comment_generator_allowlist.php</code>.
+                        </div>
+                        <div id="genAllowlistList" class="d-flex flex-wrap gap-1 mb-2"></div>
+                        <div class="input-group input-group-sm">
+                            <input type="email" class="form-control" id="genAllowlistInput" placeholder="email@contoh.com" autocomplete="off">
+                            <button type="button" class="btn btn-outline-secondary" id="btnGenAllowlistAdd"><i class="bi bi-plus-lg"></i> Tambah</button>
+                        </div>
+                        <div class="text-muted small mt-1">Email Anda sendiri harus tetap ada di daftar (agar tidak terkunci dari generator). Maksimal 50 akun.</div>
+                        <button type="button" class="btn btn-success btn-sm mt-2" id="btnGenAllowlistSave"><i class="bi bi-save"></i> Simpan Daftar Generator</button>
+                        <div id="genAllowlistMsg" class="alert mt-2 py-2" style="display:none;"></div>
+<?php endif; ?>
+
                     </div>
                     <div class="card-footer d-flex gap-2">
                         <button type="button" class="btn btn-primary" id="btnSavePrefs"><i class="bi bi-save"></i> Simpan</button>
@@ -162,5 +191,82 @@ Paragraf contoh untuk menilai kenyamanan ukuran huruf pada kolom editor markdown
         });
     })();
     </script>
+
+<?php if (!empty($canManageGenerator)): ?>
+    <script>
+    /* GEN-ALLOWLIST-JS-START */
+    (function () {
+        var $list = $('#genAllowlistList');
+        if (!$list.length) return;
+        var apiUrl = '<?= API_URL ?>';
+        var apiToken = '<?= htmlspecialchars($_SESSION['_user']['token_api'] ?? '', ENT_QUOTES) ?>';
+        var selfEmail = '<?= htmlspecialchars(strtolower(trim((string)($_SESSION['_user']['user_email'] ?? ''))), ENT_QUOTES) ?>';
+        var emails = [];
+
+        function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+
+        function showMsg(text, ok) {
+            var $m = $('#genAllowlistMsg').removeClass('alert-success alert-danger').show();
+            $m.addClass(ok ? 'alert-success' : 'alert-danger').html((ok ? '<i class="bi bi-check-circle"></i> ' : '<i class="bi bi-exclamation-triangle"></i> ') + esc(text));
+        }
+
+        function render() {
+            $list.empty();
+            if (!emails.length) {
+                $list.html('<span class="text-muted small">Daftar kosong.</span>');
+                return;
+            }
+            emails.forEach(function (em, i) {
+                var isSelf = em === selfEmail;
+                var chip = '<span class="badge rounded-pill text-bg-light border d-inline-flex align-items-center gap-1 py-2 ps-2">' + esc(em) +
+                    (isSelf ? ' <span class="badge bg-success">Anda</span>' : '') +
+                    (isSelf ? '' : ' <button type="button" class="btn-close btn-close-sm gen-allowlist-remove" data-i="' + i + '" title="Hapus dari daftar"></button>') +
+                    '</span>';
+                $list.append(chip);
+            });
+        }
+
+        function load() {
+            $.get(apiUrl + 'users.php?token=' + apiToken + '&action=generatorAllowlistGet', function (res) {
+                if (res && res.error) { showMsg(res.error, false); return; }
+                emails = (res && res.emails) || [];
+                render();
+            }).fail(function () { showMsg('Gagal memuat daftar generator.', false); });
+        }
+
+        $('#btnGenAllowlistAdd').on('click', function () {
+            var val = $('#genAllowlistInput').val().trim().toLowerCase();
+            if (!val) return;
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) { showMsg('Format email tidak valid: ' + val, false); return; }
+            if (emails.indexOf(val) !== -1) { showMsg('Email sudah ada di daftar.', false); return; }
+            emails.push(val);
+            $('#genAllowlistInput').val('');
+            render();
+        });
+        $('#genAllowlistInput').on('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('#btnGenAllowlistAdd').click(); } });
+
+        $(document).on('click', '.gen-allowlist-remove', function () {
+            var i = parseInt($(this).data('i'), 10);
+            if (isNaN(i)) return;
+            emails.splice(i, 1);
+            render();
+        });
+
+        $('#btnGenAllowlistSave').on('click', function () {
+            if (!emails.length) { showMsg('Minimal satu email (agar tidak terkunci dari generator).', false); return; }
+            if (emails.indexOf(selfEmail) === -1) { showMsg('Email Anda sendiri (' + selfEmail + ') harus tetap ada di daftar.', false); return; }
+            $.post(apiUrl + 'users.php?token=' + apiToken + '&action=generatorAllowlistSave', { emails: emails }, function (res) {
+                if (res && res.error) { showMsg(res.error, false); return; }
+                emails = (res && res.emails) || emails;
+                render();
+                showMsg('Daftar generator tersimpan. Akun di daftar kini bisa memakai tombol generator di halaman publik.', true);
+            }, 'json').fail(function () { showMsg('Gagal menyimpan daftar generator.', false); });
+        });
+
+        load();
+    })();
+    /* GEN-ALLOWLIST-JS-END */
+    </script>
+<?php endif; ?>
 </body>
 </html>

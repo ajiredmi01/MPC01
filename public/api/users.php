@@ -74,7 +74,7 @@ if (empty($token)) {
 }
 
 
-$allowedActions = ['getAll', 'detail', 'edit', 'generate', 'delete', 'reset', 'create', 'getUsers', 'getArticlesByUser', 'trackOnline', 'getOnlineCount', 'updateRole'];
+$allowedActions = ['getAll', 'detail', 'edit', 'generate', 'delete', 'reset', 'create', 'getUsers', 'getArticlesByUser', 'trackOnline', 'getOnlineCount', 'updateRole', 'generatorAllowlistGet', 'generatorAllowlistSave'];
 
 if (!in_array($action, $allowedActions)) {
 	http_response_code(400);
@@ -351,6 +351,59 @@ try {
 			echo json_encode($result);
 			break;
  
+		case 'generatorAllowlistGet':
+			// GET: users.php?action=generatorAllowlistGet&token=...
+			// Daftar akun yang boleh memakai generator komentar (DEV ONLY).
+			// Hanya akun yang ADA di allowlist yang boleh melihat/mengubah.
+			$genSelf = strtolower(trim((string)($_SESSION['_user']['user_email'] ?? '')));
+			if ($genSelf === '' || !in_array($genSelf, generatorAllowlistRead(), true)) {
+				http_response_code(403);
+				echo json_encode(['error' => 'Hanya akun yang terdaftar di allowlist generator.']);
+				break;
+			}
+			echo json_encode(['success' => true, 'emails' => generatorAllowlistRead()]);
+			break;
+
+		case 'generatorAllowlistSave':
+			// POST: users.php?action=generatorAllowlistSave&token=...  body: emails[] / JSON
+			if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+				echo json_encode(['error' => 'Method not allowed']);
+				break;
+			}
+			$genSelf = strtolower(trim((string)($_SESSION['_user']['user_email'] ?? '')));
+			if ($genSelf === '' || !in_array($genSelf, generatorAllowlistRead(), true)) {
+				http_response_code(403);
+				echo json_encode(['error' => 'Hanya akun yang terdaftar di allowlist generator.']);
+				break;
+			}
+			$rawEmails = $_POST['emails'] ?? [];
+			if (is_string($rawEmails)) {
+				$decoded = json_decode($rawEmails, true);
+				$rawEmails = is_array($decoded) ? $decoded : [$rawEmails];
+			}
+			$clean = [];
+			foreach ((array)$rawEmails as $em) {
+				$em = strtolower(trim((string)$em));
+				if ($em === '' || !filter_var($em, FILTER_VALIDATE_EMAIL)) continue;
+				if (!in_array($em, $clean, true)) $clean[] = $em;
+			}
+			if (!$clean) {
+				echo json_encode(['error' => 'Minimal satu email valid diperlukan (agar tidak terkunci dari generator).']);
+				break;
+			}
+			if (count($clean) > 50) $clean = array_slice($clean, 0, 50);
+			if (!in_array($genSelf, $clean, true)) {
+				echo json_encode(['error' => 'Email Anda sendiri (' . $genSelf . ') harus tetap ada di daftar.']);
+				break;
+			}
+			if (!generatorAllowlistWrite($clean)) {
+				http_response_code(500);
+				echo json_encode(['error' => 'Gagal menulis file allowlist. Periksa izin tulis folder config/.']);
+				break;
+			}
+			echo json_encode(['success' => true, 'emails' => $clean]);
+			break;
+
 		default:
 			http_response_code(400);
 			$message = 'Invalid action';
@@ -366,3 +419,31 @@ try {
 }
 
 logApi($token, $action, $_SERVER['REMOTE_ADDR']);
+
+// ============================================================================
+// GENERATOR KOMENTAR (DEV ONLY): baca/tulis allowlist
+// File: config/comment_generator_allowlist.php (return array email)
+// ============================================================================
+
+function generatorAllowlistRead(): array {
+	$list = @include APP_PATH . '/config/comment_generator_allowlist.php';
+	if (!is_array($list) || !$list) {
+		// Fallback aman bila file hilang/tidak valid (sama dengan article_view.php)
+		$list = ['admin@mpc1.local'];
+	}
+	return array_values(array_map(function ($e) { return strtolower(trim((string)$e)); }, $list));
+}
+
+function generatorAllowlistWrite(array $emails): bool {
+	$path = APP_PATH . '/config/comment_generator_allowlist.php';
+	$export = var_export(array_values($emails), true);
+	$content = "<?php\n"
+		. "// config/comment_generator_allowlist.php\n"
+		. "// ALLOWLIST GENERATOR KOMENTAR (FITUR KHUSUS DEVELOPMENT)\n"
+		. "// Dikelola dari halaman Preferensi (action generatorAllowlistGet/Save).\n"
+		. "// Satu email per baris, huruf kecil.\n"
+		. "// Fallback bila file hilang/tidak valid: admin@mpc1.local\n"
+		. "\n"
+		. "return " . $export . ";\n";
+	return file_put_contents($path, $content, LOCK_EX) !== false;
+}
