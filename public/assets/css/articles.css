@@ -1467,19 +1467,16 @@ body.md-syntax-off .md-hl-wrap.md-hl-on > textarea.markdown-textarea { color: in
 }
 
 /* ============================================================
-   MODAL KOMENTAR ARTIKEL: panel samping (maks 50% lebar, full height)
-   Header + area statis (nav, judul, statistik) tidak ikut scroll
+   MODAL KOMENTAR ARTIKEL: di tengah layar, maks 50% lebar, full height.
+   Header + area statis (nav, judul, statistik) tidak ikut scroll.
+   Hanya tertutup manual: backdrop statis + keyboard Escape dimatikan.
    ============================================================ */
 #commentsModal .modal-dialog.comments-modal-dialog {
-	position: fixed;
-	top: 0;
-	right: 0;
-	bottom: 0;
-	margin: 0;
+	margin: 0 auto;
 	width: 50vw;
 	max-width: 50vw;
 	height: 100vh;
-	transform: none !important;
+	max-height: 100vh;
 }
 #commentsModal .modal-content {
 	height: 100%;

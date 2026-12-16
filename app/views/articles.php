@@ -241,9 +241,9 @@ class ArticleView {
 				</div>
 
 				<!-- Modal Komentar -->
-				<div class="modal fade" id="commentsModal" tabindex="-1">
-					<!-- Panel samping: maks 50% lebar, full height -->
-					<div class="modal-dialog comments-modal-dialog">
+				<div class="modal fade" id="commentsModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+					<!-- Tetap di tengah layar: maks 50% lebar, full height; hanya tertutup manual (backdrop/Escape tidak menutup) -->
+					<div class="modal-dialog modal-dialog-centered comments-modal-dialog">
 						<div class="modal-content">
 							<div class="modal-header">
 								<h5 class="modal-title">
