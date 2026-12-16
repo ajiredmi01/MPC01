@@ -242,16 +242,32 @@ class ArticleView {
 
 				<!-- Modal Komentar -->
 				<div class="modal fade" id="commentsModal" tabindex="-1">
-					<div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+					<!-- Panel samping: maks 50% lebar, full height -->
+					<div class="modal-dialog comments-modal-dialog">
 						<div class="modal-content">
 							<div class="modal-header">
 								<h5 class="modal-title">
 									<i class="bi bi-chat-dots"></i> Komentar Artikel
 								</h5>
-								<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+								<div class="d-flex align-items-center gap-2 ms-auto">
+									<!-- PENCARIAN JUDUL: klik icon cari -> input muncul -->
+									<div class="comments-search-wrap" id="commentsSearchWrap">
+										<button type="button" class="btn btn-sm btn-outline-secondary" id="btnCommentsSearch"
+											title="Cari judul artikel">
+											<i class="bi bi-search"></i>
+										</button>
+										<div class="comments-search-panel" id="commentsSearchPanel">
+											<input type="text" class="form-control form-control-sm" id="commentsSearchInput"
+												placeholder="Cari judul artikel..." autocomplete="off">
+											<div class="comments-search-results" id="commentsSearchResults"></div>
+										</div>
+									</div>
+									<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+								</div>
 							</div>
-							<div class="modal-body">
-								<div class="d-flex align-items-center gap-2 mb-3">
+							<!-- AREA STATIS (tidak ikut scroll): navigasi + judul + statistik -->
+							<div class="comments-modal-static">
+								<div class="d-flex align-items-center gap-2 mb-2">
 									<!-- NAVIGASI ANTAR ARTIKEL: < = terbaru, > = terlama -->
 									<div class="btn-group btn-group-sm flex-shrink-0" id="commentsNav">
 										<button type="button" class="btn btn-outline-secondary" id="commentsNavPrev"
@@ -259,9 +275,9 @@ class ArticleView {
 										<button type="button" class="btn btn-outline-secondary" id="commentsNavNext"
 											title="Artikel terlama" disabled>&gt;</button>
 									</div>
-									<h6 id="commentsArticleTitle" class="fw-bold mb-0"></h6>
+									<h6 id="commentsArticleTitle" class="fw-bold mb-0 text-truncate flex-grow-1"></h6>
 								</div>
-								<div class="d-flex gap-3 mb-3">
+								<div class="d-flex gap-3 flex-wrap">
 									<span class="badge bg-primary fs-6">
 										<i class="bi bi-eye"></i> <span id="commentsViewCount">0</span> dilihat
 									</span>
@@ -269,7 +285,9 @@ class ArticleView {
 										<i class="bi bi-chat-dots"></i> <span id="commentsCount">0</span> komentar
 									</span>
 								</div>
-								<hr>
+								<hr class="my-2">
+							</div>
+							<div class="modal-body">
 								<!-- AKSI MASSAL: Tandai Semua + Terima (approve semua yang ditandai) -->
 								<div class="d-flex flex-wrap align-items-center gap-2 mb-3" id="commentsBulkBar">
 									<button type="button" class="btn btn-sm btn-outline-secondary" id="btnMarkAllComments">
