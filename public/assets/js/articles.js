@@ -1555,6 +1555,55 @@ $(document).ready(function () {
 		});
 	});
 
+	// === PENCARIAN JUDUL di modal komentar: klik icon cari -> input muncul ===
+	$(document).on('click', '#btnCommentsSearch', function () {
+		const $wrap = $('#commentsSearchWrap');
+		$wrap.toggleClass('open');
+		if ($wrap.hasClass('open')) {
+			$('#commentsSearchInput').trigger('focus');
+		} else {
+			$('#commentsSearchResults').empty().hide();
+		}
+	});
+
+	let commentsSearchTimer = null;
+	$(document).on('input', '#commentsSearchInput', function () {
+		const q = this.value.trim();
+		if (commentsSearchTimer) clearTimeout(commentsSearchTimer);
+		const $res = $('#commentsSearchResults');
+		if (!q) { $res.empty().hide(); return; }
+		commentsSearchTimer = setTimeout(() => {
+			$.get(`${API_URL_ARTICLES}articles.php?token=${API_TOKEN}&action=getAll&search=${encodeURIComponent(q)}&limit=8`)
+				.done(res => {
+					const items = (res && res.data) || [];
+					if (!items.length) {
+						$res.html('<div class="comments-search-empty">Tidak ada judul yang cocok.</div>').show();
+						return;
+					}
+					$res.html(items.map(a =>
+						`<button type="button" class="comments-search-item" data-id="${a.id}">${escapeHtml(a.title || '')}</button>`
+					).join('')).show();
+				})
+				.fail(() => { $res.empty().hide(); });
+		}, 300);
+	});
+
+	// Pilih hasil pencarian -> buka modal komentar artikel itu (lingkup mode dipertahankan)
+	$(document).on('click', '.comments-search-item', function () {
+		const id = $(this).data('id');
+		$('#commentsSearchWrap').removeClass('open');
+		$('#commentsSearchResults').empty().hide();
+		$('#commentsSearchInput').val('');
+		if (id) openCommentsModal(id, window.currentCommentsModalMode || 'all');
+	});
+
+	// Klik di luar panel pencarian -> tutup
+	$(document).on('click', function (e) {
+		if ($(e.target).closest('#commentsSearchWrap').length) return;
+		$('#commentsSearchWrap').removeClass('open');
+		$('#commentsSearchResults').hide();
+	});
+
 	// === NAVIGASI ANTAR ARTIKEL di modal komentar: < = terbaru, > = terlama ===
 	// Lingkup navigasi mengikuti mode modal: 'pending' (hanya artikel berkomentar pending)
 	// atau 'all' (seluruh list artikel)
@@ -1616,6 +1665,10 @@ function resetCommentsMarking() {
 //                 artikel yang punya komentar belum di-approve; jika tidak ada komentar pending,
 //                 dialog tidak dibuka.
 function openCommentsModal(articleId, mode) {
+	// Tutup panel pencarian judul saat membuka artikel lain
+	$('#commentsSearchWrap').removeClass('open');
+	$('#commentsSearchResults').empty().hide();
+	
 	// Simpan article ID untuk refresh setelah approve/delete
 	window.currentCommentsArticleId = articleId;
 	// Mode dipertahankan saat dipanggil ulang tanpa parameter (refresh setelah approve/delete)
