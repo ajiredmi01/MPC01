@@ -141,7 +141,27 @@
 
 		$previewLink.off('click', '.create-wiki-btn').on('click', '.create-wiki-btn', () => {
 			const query = lastQuery;
-			insertWikiLink(query, null, true); // create new → tidak perlu token
+			// Tombol hijau "+ Buat: *Judul" → BUKA MODAL TAMBAH ARTIKEL BARU
+			// dengan judul terisi dari referensi wiki (bukan hanya menyisipkan [[*Judul]]).
+			const $form = $('#createForm');
+			if ($form.length && $('#createModal').length) {
+				if ($('#createModal').hasClass('show')) {
+					// Sudah di modal create: cukup isi judul + fokus ke konten
+					$('#addTitle').val(query);
+					$('#addContent').focus();
+				} else {
+					$form[0].reset();
+					$('#addTitle').val(query);
+					if ($('#editModal').hasClass('show')) {
+						$('#editModal').modal('hide'); // tutup modal edit agar modal tidak bertumpuk
+					}
+					$('#createModal').modal('show');
+					setTimeout(() => $('#addContent').focus(), 300);
+				}
+			} else {
+				// Fallback: modal create tidak ada di halaman ini → perilaku lama
+				insertWikiLink(query, null, true);
+			}
 		});
 	}
 
