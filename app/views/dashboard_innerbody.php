@@ -494,10 +494,12 @@
 			});
 			
 			// View pending comments - open modal
+			// mode 'pending': navigasi < > hanya antar artikel yang punya komentar belum di-approve;
+			// jika semua komentar sudah di-approve, dialog tidak dibuka.
 			$(document).on('click', '.view-pending-comments-btn', function() {
 				const articleId = $(this).data('id');
 				if (typeof openCommentsModal === 'function') {
-					openCommentsModal(articleId);
+					openCommentsModal(articleId, 'pending');
 				} else {
 					// Fallback jika fungsi tidak tersedia
 					alert('Silakan buka halaman Articles untuk melihat komentar.');

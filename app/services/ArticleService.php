@@ -1122,8 +1122,14 @@ class ArticleService {
 
 	/** NAVIGASI MODAL KOMENTAR: id artikel terbaru (<) dan terlama (>) relatif terhadap artikel ini,
 	 *  urutan date_add DESC (sama dengan urutan daftar artikel) */
-	public function getArticleNeighbors($articleId) {
-		$stmt = $this->pdo->prepare("SELECT id FROM articles ORDER BY date_add DESC, id DESC");
+	public function getArticleNeighbors($articleId, $onlyPending = false) {
+		// $onlyPending = true  -> navigasi hanya antar artikel yang PUNYA komentar belum di-approve
+		//                         (entry point kartu "Artikel dengan Komentar Belum Approval")
+		// $onlyPending = false -> navigasi sepanjang seluruh list artikel (tombol [Komentar] / badge)
+		$pendFilter = $onlyPending
+			? " WHERE EXISTS (SELECT 1 FROM comments pc WHERE pc.article_id = a.id AND pc.is_approved = 0)"
+			: "";
+		$stmt = $this->pdo->prepare("SELECT a.id FROM articles a" . $pendFilter . " ORDER BY a.date_add DESC, a.id DESC");
 		$stmt->execute();
 		$ids = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
 		$idx = array_search((int)$articleId, $ids, true);

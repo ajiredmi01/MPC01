@@ -949,7 +949,10 @@ switch ($action) {
 			} catch (Exception $e) { $deletionFlags = []; }
 			
 			// Navigasi antar artikel di modal komentar (< = terbaru, > = terlama)
-			try { $nav = $service->getArticleNeighbors($articleId); } catch (Exception $e) { $nav = ['prev_id' => null, 'next_id' => null]; }
+			// mode=pending -> hanya antar artikel yang punya komentar belum di-approve
+			// mode=all      -> sepanjang seluruh list artikel (default)
+			$navMode = ($_GET['mode'] ?? '') === 'pending' ? 'pending' : 'all';
+			try { $nav = $service->getArticleNeighbors($articleId, $navMode === 'pending'); } catch (Exception $e) { $nav = ['prev_id' => null, 'next_id' => null]; }
 			
 			echo json_encode([
 				'success' => true,
@@ -957,6 +960,7 @@ switch ($action) {
 				'comment_count' => $commentCount,
 				'deletion_flags' => $deletionFlags,
 				'nav' => $nav,
+				'mode' => $navMode,
 				'data' => $comments
 			]);
 		} catch (Exception $e) {
