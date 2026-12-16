@@ -94,6 +94,36 @@
 						<div class="col-12 col-lg-7">
 							<div class="card shadow-sm h-100">
 								<div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+									<span class="fw-bold"><i class="bi bi-graph-up-arrow text-success"></i> Grafik Pertumbuhan</span>
+									<div class="btn-group btn-group-sm" role="group" id="growthChartTabs">
+										<button type="button" class="btn btn-outline-success" data-days="7">7 hari</button>
+										<button type="button" class="btn btn-outline-success active" data-days="30">30 hari</button>
+										<button type="button" class="btn btn-outline-success" data-days="90">90 hari</button>
+									</div>
+								</div>
+								<div class="card-body">
+									<div id="growthChart"><p class="text-muted">Memuat...</p></div>
+									<div class="d-flex gap-3 flex-wrap small text-muted mt-2" id="growthChartLegend">
+										<span><span class="d-inline-block rounded" style="width:10px;height:10px;background:#0d6efd"></span> Judul artikel</span>
+										<span><span class="d-inline-block rounded" style="width:10px;height:10px;background:#198754"></span> Komentar</span>
+										<span><span class="d-inline-block rounded" style="width:10px;height:10px;background:#fd7e14"></span> Komentator unik</span>
+										<span><span class="d-inline-block rounded" style="width:10px;height:10px;background:#6f42c1"></span> Internal link baru ([[Judul::token]])</span>
+									</div>
+								</div>
+							</div>
+						</div>
+						<div class="col-12 col-lg-5">
+							<div class="card shadow-sm h-100">
+								<div class="card-header bg-white fw-bold"><i class="bi bi-link-45deg text-primary"></i> Artikel Paling Banyak Direferensikan <small class="text-muted fw-normal">(dari internal link [[Judul::token]])</small></div>
+								<div class="card-body" id="topReferencedList" style="max-height:420px;overflow-y:auto"><p class="text-muted">Memuat...</p></div>
+							</div>
+						</div>
+					</div>
+
+					<div class="row g-3 mt-3">
+						<div class="col-12 col-lg-7">
+							<div class="card shadow-sm h-100">
+								<div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
 									<span class="fw-bold"><i class="bi bi-rocket-takeoff text-success"></i> Perkembangan Artikel</span>
 									<ul class="nav nav-pills nav-fill growth-tabs" id="growthTabs">
 										<li class="nav-item"><button type="button" class="nav-link active py-1 px-2" data-tab="fastest" title="Selisih tanggal artikel dengan komentar pertama">⚡ Tercepat</button></li>

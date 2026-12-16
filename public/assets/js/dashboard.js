@@ -554,6 +554,102 @@ $(document).ready(function () {
 		}).fail(() => $('#topThreadsList').html('<p class="text-danger">Gagal memuat top thread.</p>'));
 	}
 
+	// === GRAFIK PERTUMBUHAN: artikel baru, komentar, komentator unik, internal link baru ===
+	let growthChartDays = 30;
+
+	function loadGrowthTrend(days) {
+		growthChartDays = days;
+		const cacheBust = new Date().getTime();
+		$('#growthChart').html(`
+			<div class="text-center py-4">
+				<div class="spinner-border text-success" role="status" aria-hidden="true"></div>
+				<p class="mt-2 mb-0 text-muted">Memuat grafik pertumbuhan...</p>
+			</div>
+		`);
+		$.get(`${API_ARTICLES_URL}articles.php?token=${API_TOKEN}&action=getGrowthTrend&days=${days}&_=${cacheBust}`, res => {
+			renderGrowthChart((res && res.data) || [], days);
+		}).fail(() => $('#growthChart').html('<p class="text-danger">Gagal memuat grafik pertumbuhan.</p>'));
+	}
+
+	// Grafik SVG murni 4 garis (sama pola dengan grafik kunjungan)
+	function renderGrowthChart(series, days) {
+		const $box = $('#growthChart').empty();
+		if (!series.length) {
+			$box.html('<p class="text-muted">Belum ada data pertumbuhan.</p>');
+			return;
+		}
+		const W = 600, H = 180, PAD = 12;
+		const n = series.length;
+		const keys = ['articles', 'comments', 'commenters', 'links'];
+		const colors = { articles: '#0d6efd', comments: '#198754', commenters: '#fd7e14', links: '#6f42c1' };
+		const max = Math.max(1, ...series.map(s => Math.max(s.articles, s.comments, s.commenters, s.links))) * 1.15;
+		const stepX = (W - PAD * 2) / Math.max(1, n - 1);
+		const xAt = (i) => PAD + i * stepX;
+		const yAt = (v) => H - PAD - (v / max) * (H - PAD * 2);
+		let svgLines = '';
+		keys.forEach(k => {
+			const pts = series.map((s, i) => xAt(i).toFixed(1) + ',' + yAt(s[k]).toFixed(1)).join(' ');
+			svgLines += `<polyline points="${pts}" fill="none" stroke="${colors[k]}" stroke-width="2"/>`;
+		});
+		const labelAt = (i) => {
+			const d = series[i].date.slice(5); // MM-DD
+			const x = Math.min(W - 40, Math.max(4, xAt(i) - 16));
+			return `<text x="${x}" y="${H - 1}" font-size="10" fill="#64748b">${d}</text>`;
+		};
+		const mid = Math.floor((n - 1) / 2);
+		const svg = `
+			<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Grafik pertumbuhan ${days} hari">
+				<line x1="${PAD}" y1="${H - PAD}" x2="${W - PAD}" y2="${H - PAD}" stroke="#e2e8f0" stroke-width="1"/>
+				${svgLines}
+				${labelAt(0)}${labelAt(mid)}${labelAt(n - 1)}
+			</svg>`;
+		$box.html(svg);
+	}
+
+	// Tab rentang hari grafik pertumbuhan
+	$(document).on('click', '#growthChartTabs button', function () {
+		$('#growthChartTabs button').removeClass('active');
+		$(this).addClass('active');
+		loadGrowthTrend(parseInt($(this).data('days'), 10) || 30);
+	});
+
+	// === ARTIKEL PALING BANYAK DIREFERENSIKAN (dari internal link [[Judul::token]]) ===
+	function renderTopReferenced(rows) {
+		const $box = $('#topReferencedList').empty();
+		if (!rows || !rows.length) {
+			$box.html('<p class="text-muted m-3"><i class="bi bi-link-45deg"></i> Belum ada internal link [[Judul::token]] di artikel mana pun.</p>');
+			return;
+		}
+		const maxRef = Math.max(...rows.map(r => r.ref_count), 1);
+		rows.forEach((r, i) => {
+			const rankClass = i === 0 ? 'r1' : i === 1 ? 'r2' : i === 2 ? 'r3' : 'rx';
+			const titleHtml = r.article_id
+				? `<a href="#" class="topref-link fw-semibold small" data-id="${r.article_id}">${statEsc(r.title)}</a>${r.is_publish ? '' : ' <span class="badge bg-secondary">draft</span>'}`
+				: `<span class="fw-semibold small">${statEsc(r.title)}</span> <span class="badge bg-warning text-dark" title="Judul tidak ditemukan di tabel artikel">judul belum dibuat?</span>`;
+			$box.append(`
+				<div class="d-flex gap-2 py-2 border-bottom ${i === rows.length - 1 ? 'border-0' : ''} topref-item">
+					<div class="flex-shrink-0 d-flex align-items-center justify-content-center rounded fw-bold stat-rank ${rankClass}" style="width:28px;height:28px;font-size:.85rem">${i + 1}</div>
+					<div class="flex-grow-1 overflow-hidden">
+						<div>${titleHtml}</div>
+						<div class="progress mt-1" style="height:5px">
+							<div class="progress-bar bg-primary" style="width:${Math.round((r.ref_count / maxRef) * 100)}%"></div>
+						</div>
+					</div>
+					<div class="flex-shrink-0 text-end">
+						<span class="badge bg-primary" title="Jumlah artikel yang me-link ke judul ini">\ud83d\udd17 ${r.ref_count}</span>
+					</div>
+				</div>
+			`);
+		});
+	}
+
+	// Klik judul di panel referensi -> buka detail artikel (pola navigasi yang sudah dipakai dashboard)
+	$(document).on('click', '.topref-link', function (e) {
+		e.preventDefault();
+		const id = $(this).data('id');
+		if (id) window.location.href = '/articles?detail=' + id;
+	});
+
 	// Tab rentang hari grafik kunjungan
 	$(document).on('click', '#visitTrendTabs button', function () {
 		$('#visitTrendTabs button').removeClass('active');
@@ -665,10 +761,12 @@ $(document).ready(function () {
 			renderGrowthTab('fastest');
 			renderAuthorStats();
 			renderActiveCommenters();
+			renderTopReferenced(growthData.top_referenced);
 		}).fail(() => {
 			$('#growthList').html('<p class="text-danger m-3">Gagal memuat statistik perkembangan.</p>');
 			$('#authorStats').html('<p class="text-danger m-3">Gagal memuat.</p>');
 			$('#activeCommenters').html('<p class="text-danger m-3">Gagal memuat.</p>');
+			$('#topReferencedList').html('<p class="text-danger m-3">Gagal memuat.</p>');
 		});
 	}
 
@@ -681,6 +779,7 @@ $(document).ready(function () {
 
 	// Muat hanya bila elemen statistik ada (halaman /articles)
 	if ($('#growthList').length) loadGrowthStats();
+	if ($('#growthChart').length) loadGrowthTrend(30);
 
 	// Muat hanya bila elemen statistik ada (halaman /articles)
 	if ($('#visitTrendChart').length) loadVisitTrend(30);
