@@ -121,12 +121,14 @@ function checkLogin() {
 }
 
 /**
- * Tanggal & jam sekarang (format SQLite)
+ * Tanggal & jam sekarang (format SQLite) — WIB (UTC+7).
+ * Timezone sudah di-set 'Asia/Jakarta' di atas file, jadi DateTime() sudah
+ * menghasilkan WIB. Offset manual '+7 hours' dihapus: itu hack lama dari era
+ * sebelum timezone diset — sekarang justru menyebabkan offset GANDA sehingga
+ * jam posting artikel maju 7 jam dari WIB.
  */
 function now(): string {
-    $datetime = new DateTime();
-    $datetime->modify('+7 hours');
-    return $datetime->format('Y-m-d H:i:s');
+    return (new DateTime())->format('Y-m-d H:i:s');
 }
 
 function isPostRequest(): bool {
