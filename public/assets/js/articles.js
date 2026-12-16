@@ -1696,12 +1696,19 @@ function openCommentsModal(articleId, mode) {
 				return;
 			}
 			
-			// MODE PENDING: jika tidak ada komentar pending (lagi), dialog tidak ditampilkan
+			// MODE PENDING: jika tidak ada komentar pending (lagi), dialog TETAP TERBUKA
+			// (modal tidak pernah tertutup otomatis) — tampilkan info di dalam dialog saja.
 			if (mode === 'pending') {
 				const pendingCount = (response.data || []).filter(c => !c.is_approved).length;
 				if (pendingCount === 0) {
-					modal.hide();
-					$list.empty();
+					$('#commentsArticleTitle').text(response.article?.title || 'Artikel');
+					$('#commentsViewCount').text(response.article?.views || 0);
+					$('#commentsCount').text(response.comment_count || 0);
+					window.currentCommentsNav = {};
+					$('#commentsNavPrev').prop('disabled', true);
+					$('#commentsNavNext').prop('disabled', true);
+					resetCommentsMarking();
+					$list.html('<p class="text-muted text-center py-4"><i class="bi bi-check-circle text-success"></i> Tidak ada komentar yang belum di-approve.</p>');
 					if (typeof showToast === 'function') showToast('Tidak ada komentar yang belum di-approve.', 'info');
 					return;
 				}
