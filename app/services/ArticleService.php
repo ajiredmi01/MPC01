@@ -1126,18 +1126,51 @@ class ArticleService {
 		// $onlyPending = true  -> navigasi hanya antar artikel yang PUNYA komentar belum di-approve
 		//                         (entry point kartu "Artikel dengan Komentar Belum Approval")
 		// $onlyPending = false -> navigasi sepanjang seluruh list artikel (tombol [Komentar] / badge)
-		$pendFilter = $onlyPending
-			? " WHERE EXISTS (SELECT 1 FROM comments pc WHERE pc.article_id = a.id AND pc.is_approved = 0)"
-			: "";
-		$stmt = $this->pdo->prepare("SELECT a.id FROM articles a" . $pendFilter . " ORDER BY a.date_add DESC, a.id DESC");
+		//
+		// Kasus khusus mode pending: artikel saat ini BARU saja habis pending-nya (semua komentar
+		// selesai di-approve) sehingga tidak ada lagi di daftar pending. Navigasi tetap mengembalikan
+		// kandidat pending TERDEKAT relatif terhadap posisi artikel di urutan penuh (date_add DESC):
+		// next_id = pending terdekat yang LEBIH LAMA, prev_id = yang LEBIH BARU.
+		$stmt = $this->pdo->prepare("
+			SELECT a.id,
+				EXISTS (SELECT 1 FROM comments pc WHERE pc.article_id = a.id AND pc.is_approved = 0) AS has_pending
+			FROM articles a
+			ORDER BY a.date_add DESC, a.id DESC
+		");
 		$stmt->execute();
-		$ids = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
-		$idx = array_search((int)$articleId, $ids, true);
-		if ($idx === false) return ['prev_id' => null, 'next_id' => null];
-		return [
-			'prev_id' => $idx > 0 ? $ids[$idx - 1] : null,			// artikel lebih baru
-			'next_id' => $idx < count($ids) - 1 ? $ids[$idx + 1] : null,	// artikel lebih lama
-		];
+		$rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+		$fullIds = array_map('intval', array_column($rows, 'id'));
+		$pendingIds = array_map('intval', array_column(array_filter($rows, function ($r) { return $r['has_pending']; }), 'id'));
+
+		if (!$onlyPending) {
+			$idx = array_search((int)$articleId, $fullIds, true);
+			if ($idx === false) return ['prev_id' => null, 'next_id' => null];
+			return [
+				'prev_id' => $idx > 0 ? $fullIds[$idx - 1] : null,			// artikel lebih baru
+				'next_id' => $idx < count($fullIds) - 1 ? $fullIds[$idx + 1] : null,	// artikel lebih lama
+			];
+		}
+
+		$idx = array_search((int)$articleId, $pendingIds, true);
+		if ($idx !== false) {
+			return [
+				'prev_id' => $idx > 0 ? $pendingIds[$idx - 1] : null,
+				'next_id' => $idx < count($pendingIds) - 1 ? $pendingIds[$idx + 1] : null,
+			];
+		}
+
+		// Artikel saat ini tidak (lagi) punya pending: cari pending terdekat di urutan penuh
+		$fidx = array_search((int)$articleId, $fullIds, true);
+		if ($fidx === false) return ['prev_id' => null, 'next_id' => null];
+		$next = null; // lebih lama
+		for ($i = $fidx + 1; $i < count($fullIds); $i++) {
+			if (in_array($fullIds[$i], $pendingIds, true)) { $next = $fullIds[$i]; break; }
+		}
+		$prev = null; // lebih baru
+		for ($i = $fidx - 1; $i >= 0; $i--) {
+			if (in_array($fullIds[$i], $pendingIds, true)) { $prev = $fullIds[$i]; break; }
+		}
+		return ['prev_id' => $prev, 'next_id' => $next];
 	}
 
 	/** PENANDAAN EMAIL: map email => jumlah komentar yang sudah dihapus (untuk badge di modal komentar) */

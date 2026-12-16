@@ -1696,20 +1696,28 @@ function openCommentsModal(articleId, mode) {
 				return;
 			}
 			
-			// MODE PENDING: jika tidak ada komentar pending (lagi), dialog TETAP TERBUKA
-			// (modal tidak pernah tertutup otomatis) — tampilkan info di dalam dialog saja.
+			// MODE PENDING: jika semua komentar artikel ini selesai di-approve (list pending kosong):
+			// berpindah ke artikel pending berikutnya (lebih dulu yang LEBIH LAMA: next_id, lalu yang
+			// LEBIH BARU: prev_id dari navigasi lingkup pending) — JIKA ADA; jika tidak ada lagi,
+			// tutup modal (antrean pending habis).
 			if (mode === 'pending') {
 				const pendingCount = (response.data || []).filter(c => !c.is_approved).length;
 				if (pendingCount === 0) {
-					$('#commentsArticleTitle').text(response.article?.title || 'Artikel');
-					$('#commentsViewCount').text(response.article?.views || 0);
-					$('#commentsCount').text(response.comment_count || 0);
-					window.currentCommentsNav = {};
-					$('#commentsNavPrev').prop('disabled', true);
-					$('#commentsNavNext').prop('disabled', true);
-					resetCommentsMarking();
-					$list.html('<p class="text-muted text-center py-4"><i class="bi bi-check-circle text-success"></i> Tidak ada komentar yang belum di-approve.</p>');
-					if (typeof showToast === 'function') showToast('Tidak ada komentar yang belum di-approve.', 'info');
+					const nav = response.nav || {};
+					const nextPendingArticle = nav.next_id || nav.prev_id;
+					if (nextPendingArticle) {
+						if (typeof showToast === 'function') {
+							showToast('Semua komentar artikel ini sudah di-approve — lanjut ke artikel berikutnya.', 'info');
+						}
+						openCommentsModal(nextPendingArticle, 'pending');
+						return;
+					}
+					// Tidak ada lagi artikel dengan komentar pending -> tutup modal
+					modal.hide();
+					$list.empty();
+					if (typeof showToast === 'function') {
+						showToast('Semua komentar sudah di-approve. Tidak ada lagi yang pending.', 'success');
+					}
 					return;
 				}
 			}
