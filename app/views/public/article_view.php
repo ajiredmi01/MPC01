@@ -427,7 +427,7 @@ $htmlContent = str_replace('<a ', '<a class="text-primary fw-medium" ', $htmlCon
                                 </div>
                                 ${replyBtn}
                             </div>
-                            <p class="card-text mt-2 mb-0">${comment.content}</p>
+                            <p class="card-text mt-2 mb-0">${window.safeCommentHtml ? safeCommentHtml(comment.content) : escapeHtml(comment.content)}</p>
                         </div>
                     </div>
                 `;

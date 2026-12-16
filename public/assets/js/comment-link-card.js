@@ -427,5 +427,69 @@
     };
     window.CommentRichEditor = window.CommentLinkEditor;
 
+    /* ============================================================
+     * KONTEN KOMENTAR AMAN UNTUK DITAMPILKAN (publik + admin modal)
+     * - Konten baru: HTML tersanitasi whitelist di server (ArticleService::sanitizeCommentHtml)
+     * - Konten lama : tersimpan ter-escape (htmlspecialchars era textarea) sehingga tampil
+     *                 sebagai tag mentah. Deteksi: tanpa tag mentah tapi berisi entitas HTML
+     *                 -> decode dulu, lalu sanitasi klien (jaga-jaga tag berbahaya tersembunyi).
+     * ============================================================ */
+
+    function decodeEntities(s) {
+        var t = document.createElement('textarea');
+        t.innerHTML = s;
+        return t.value;
+    }
+
+    // Sanitasi klien: whitelist tag + atribut (paralel dengan server-side)
+    function sanitizeClientHtml(html) {
+        var container = document.createElement('div');
+        container.innerHTML = html;
+        var ALLOWED = { B: 1, STRONG: 1, I: 1, EM: 1, U: 1, A: 1, BR: 1, P: 1, DIV: 1, SPAN: 1, IMG: 1 };
+        var ATTRS = {
+            A: ['href', 'target', 'rel', 'class'],
+            IMG: ['src', 'alt', 'class', 'loading', 'width', 'height'],
+            common: ['class']
+        };
+
+        (function walk(node) {
+            Array.prototype.slice.call(node.children || []).forEach(function (el) {
+                walk(el);
+                var tag = el.tagName;
+                if (!ALLOWED[tag]) {
+                    // unwrap: pertahankan isi, buang tag-nya
+                    while (el.firstChild) el.parentNode.insertBefore(el.firstChild, el);
+                    el.parentNode.removeChild(el);
+                    return;
+                }
+                var allow = ATTRS[tag] ? ATTRS[tag].concat(ATTRS.common) : ATTRS.common;
+                Array.prototype.slice.call(el.attributes).forEach(function (attr) {
+                    var n = attr.name.toLowerCase();
+                    var drop = allow.indexOf(n) === -1 || n.indexOf('on') === 0;
+                    if (!drop && (n === 'href' || n === 'src')) {
+                        var v = String(attr.value).trim();
+                        var ok = /^(https?:\/\/|\/|#|mailto:)/i.test(v) ||
+                            (n === 'src' && /^data:image\//i.test(v));
+                        if (!ok) drop = true;
+                    }
+                    if (drop) el.removeAttribute(attr.name);
+                });
+                if (tag === 'A' && el.getAttribute('target')) el.setAttribute('rel', 'noopener');
+            });
+        })(container);
+
+        return container.innerHTML;
+    }
+
+    function safeCommentHtml(content) {
+        var html = String(content == null ? '' : content);
+        // Konten lama (tersimpan ter-escape): tidak ada tag mentah, tapi ada entitas HTML
+        if (!/[<>]/.test(html) && /&(lt|gt|quot|#0?39|amp);/i.test(html)) {
+            html = decodeEntities(html);
+        }
+        return sanitizeClientHtml(html);
+    }
+    window.safeCommentHtml = safeCommentHtml;
+
     window.upgradeCommentArticleLinks = upgrade;
 })();

@@ -1356,23 +1356,25 @@ $(document).ready(function () {
 	});
 
 	// === KLIK BADGE KOMENTAR → BUKA MODAL KOMENTAR ===
+	// mode 'all': navigasi sepanjang seluruh list artikel
 	$(document).on('click', '.comment-count-badge', function (e) {
 		e.preventDefault();
 		e.stopPropagation();
 		const articleId = $(this).data('id');
 		if (articleId) {
-			openCommentsModal(articleId);
+			openCommentsModal(articleId, 'all');
 		}
 	});
 
 	// === TOMBOL [KOMENTAR] DI KARTU ARTIKEL → BUKA MODAL KOMENTAR ===
-	// Aksi sama persis dengan kartu "Artikel dengan Komentar Belum Approval"
+	// mode 'all': navigasi sepanjang seluruh list artikel
+	// (beda dengan kartu "Artikel dengan Komentar Belum Approval" yang memakai mode 'pending')
 	$(document).on('click', '.comment-open-btn', function (e) {
 		e.preventDefault();
 		e.stopPropagation();
 		const articleId = $(this).data('id');
 		if (articleId) {
-			openCommentsModal(articleId);
+			openCommentsModal(articleId, 'all');
 		}
 	});
 
@@ -1554,13 +1556,15 @@ $(document).ready(function () {
 	});
 
 	// === NAVIGASI ANTAR ARTIKEL di modal komentar: < = terbaru, > = terlama ===
+	// Lingkup navigasi mengikuti mode modal: 'pending' (hanya artikel berkomentar pending)
+	// atau 'all' (seluruh list artikel)
 	$(document).on('click', '#commentsNavPrev', function () {
 		const prevId = (window.currentCommentsNav || {}).prev_id;
-		if (prevId) openCommentsModal(prevId);
+		if (prevId) openCommentsModal(prevId, window.currentCommentsModalMode || 'all');
 	});
 	$(document).on('click', '#commentsNavNext', function () {
 		const nextId = (window.currentCommentsNav || {}).next_id;
-		if (nextId) openCommentsModal(nextId);
+		if (nextId) openCommentsModal(nextId, window.currentCommentsModalMode || 'all');
 	});
 
 	// === FIX: Blur focused element before modal hides to prevent aria-hidden warning ===
@@ -1607,9 +1611,16 @@ function resetCommentsMarking() {
 }
 
 // === FUNGSI BUKA MODAL KOMENTAR ===
-function openCommentsModal(articleId) {
+// mode 'all'    : dari list artikel (badge / tombol [Komentar]) — navigasi sepanjang list artikel
+// mode 'pending': dari kartu "Artikel dengan Komentar Belum Approval" — navigasi hanya antar
+//                 artikel yang punya komentar belum di-approve; jika tidak ada komentar pending,
+//                 dialog tidak dibuka.
+function openCommentsModal(articleId, mode) {
 	// Simpan article ID untuk refresh setelah approve/delete
 	window.currentCommentsArticleId = articleId;
+	// Mode dipertahankan saat dipanggil ulang tanpa parameter (refresh setelah approve/delete)
+	mode = mode || window.currentCommentsModalMode || 'all';
+	window.currentCommentsModalMode = mode;
 	
 	const $modal = $('#commentsModal');
 	const $list = $('#commentsList');
@@ -1625,11 +1636,22 @@ function openCommentsModal(articleId) {
 	modal.show();
 	
 	// Fetch data komentar
-	$.get(`${API_URL_ARTICLES}articles.php?token=${API_TOKEN}&action=getCommentsWithReplies&article_id=${articleId}`)
+	$.get(`${API_URL_ARTICLES}articles.php?token=${API_TOKEN}&action=getCommentsWithReplies&article_id=${articleId}&mode=${mode}`)
 		.done(response => {
 			if (response.error) {
 				$list.html(`<p class="text-danger text-center">${response.message || response.error}</p>`);
 				return;
+			}
+			
+			// MODE PENDING: jika tidak ada komentar pending (lagi), dialog tidak ditampilkan
+			if (mode === 'pending') {
+				const pendingCount = (response.data || []).filter(c => !c.is_approved).length;
+				if (pendingCount === 0) {
+					modal.hide();
+					$list.empty();
+					if (typeof showToast === 'function') showToast('Tidak ada komentar yang belum di-approve.', 'info');
+					return;
+				}
 			}
 			
 			// Update info artikel
@@ -1754,7 +1776,7 @@ function renderCommentTree(comments, level = 0) {
 								</div>
 							</div>
 						</div>
-						<p class="card-text mb-0 small">${c.content}</p>
+						<p class="card-text mb-0 small">${window.safeCommentHtml ? safeCommentHtml(c.content) : escapeHtml(c.content)}</p>
 					</div>
 				</div>
 			</div>
